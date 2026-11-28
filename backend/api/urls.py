@@ -14,7 +14,11 @@ from .views import (
 
 router = DefaultRouter()
 router.register(r"outings", PitcherOutingViewSet, basename="outing")
-router.register(r"daily-check-ins", PitcherDailyCheckInViewSet, basename="daily-check-in")
+router.register(
+    r"pitcher/daily-check-ins",
+    PitcherDailyCheckInViewSet,
+    basename="daily-check-in"
+)
 
 urlpatterns = [
     path("health/", health),

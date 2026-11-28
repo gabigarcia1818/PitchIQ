@@ -46,6 +46,7 @@ class PitcherDailyCheckInAdmin(admin.ModelAdmin):
         "fatigue",
         "sleep_hours",
         "sleep_quality",
+        "notes",
     )
     list_filter = ("date", "pitcher__team")
     search_fields = ("pitcher__username",)

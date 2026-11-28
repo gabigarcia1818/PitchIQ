@@ -65,6 +65,7 @@ class PitcherDailyCheckInSerializer(serializers.ModelSerializer):
             "fatigue",
             "sleep_hours",
             "sleep_quality",
+            "notes",
             "created_at",
             "updated_at",
         ]

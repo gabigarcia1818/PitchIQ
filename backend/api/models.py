@@ -103,6 +103,7 @@ class PitcherDailyCheckIn(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(24)],
     )
     sleep_quality = models.PositiveSmallIntegerField(validators=rating_validator)
+    notes = models.TextField(blank=True, max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
