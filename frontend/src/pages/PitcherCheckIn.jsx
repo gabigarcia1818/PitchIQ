@@ -294,7 +294,7 @@ export default function PitcherCheckIn({ outings = [] }) {
 
     try {
       const response = await api.post(
-        "/pitcher/daily-check-ins/",
+        "/api/daily-check-ins/",
         payload
       );
 
