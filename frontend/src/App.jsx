@@ -5,6 +5,7 @@ import Register from "./pages/Register";
 import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
+import OutingLog from "./pages/OutingLog";
 
 // Placeholder for now
 const Dashboard = () => (
@@ -64,6 +65,7 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
+        <Route path="/outing-log" element={<RequireRole roles={["manager", "admin"]}><OutingLog /></RequireRole>} />
     </Routes>
   );
 }

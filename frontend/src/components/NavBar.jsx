@@ -55,14 +55,16 @@ export default function NavBar({ active }) {
   }, []);
 
   const isPitcher = user?.role === "pitcher";
+  const isCoach = user?.role === "manager" || user?.role === "admin";
   const links = [
     { key: "home", label: "Overview", to: "/" },
-    ...(isPitcher
+    ...(isPitcher ? [{ key: "check-in", label: "Check-in", to: "/check-in" }] : []),
+    ...(isCoach
       ? [
-          { key: "check-in", label: "Check-in", to: "/check-in" },
+          { key: "dashboard", label: "Dashboard", to: "/dashboard" },
           { key: "outing-log", label: "Outing log", to: "/outing-log" },
         ]
-      : [{ key: "dashboard", label: "Dashboard", to: "/dashboard" }]),
+      : []),
     { key: "history", label: "Session history" },
     { key: "development", label: "My development" },
   ];
