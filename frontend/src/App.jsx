@@ -1,20 +1,22 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, Link, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import HealthStatus from "./components/HealthStatus";
+import NavBar from "./components/NavBar";
+import PitcherCheckIn from "./pages/PitcherCheckIn";
 import HighRiskAlerts from "./components/HighRiskAlerts";
 
-// Placeholders for now
+// Placeholder for now
 const Dashboard = () => (
   <>
+    <NavBar active="dashboard" />
     <h2>Staff Dashboard</h2>
     <HighRiskAlerts />
   </>
-)
-const CheckIn = () => <h2>Pitcher Daily Check-in</h2>
+);
 
-function RequireRole({ roles, children}) {
+function RequireRole({ roles, children }) {
   const { user, loading } = useAuth();
   if (loading) return <p>Loading...</p>;
   if (!user) return <Navigate to="/login" replace />;
@@ -22,23 +24,47 @@ function RequireRole({ roles, children}) {
   return children;
 }
 
-// Checks user role and redirects to the appropriate page
+// Generic home page for any signed-in user (no automatic redirect)
 function Home() {
   const { user, loading } = useAuth();
   if (loading) return <p>Loading...</p>;
   if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={user.role === "pitcher" ? "/check-in" : "/dashboard"} replace />;
+
+  const isPitcher = user.role === "pitcher";
+  const linkStyle = {
+    padding: "12px 20px",
+    background: "#2447c4",
+    color: "#fff",
+    borderRadius: 8,
+    textDecoration: "none",
+    fontWeight: 600,
+  };
+
+  return (
+    <>
+      <NavBar active="home" />
+      <main style={{ maxWidth: 720, margin: "64px auto", padding: "0 24px", fontFamily: "Inter, system-ui, sans-serif", color: "#0b1730" }}>
+        <h1 style={{ fontSize: 32, margin: "0 0 8px", color: "#0b1730" }}>Welcome to PitchIQ</h1>
+        <p style={{ color: "#5b6578", margin: "0 0 24px" }}>Signed in as {user.username}.</p>
+        {isPitcher && (
+          <div style={{ display: "flex", gap: 12, marginBottom: 32 }}>
+            <Link to="/check-in" style={linkStyle}>Daily check-in</Link>
+          </div>
+        )}
+        <HealthStatus />
+      </main>
+    </>
+  );
 }
 
 // Main app component
-export default function App() {
+export default function App() { 
   const { user, logout } = useAuth();
   const location = useLocation();
   return (
     // Displays the health status of the API
     <>
     <h1>PitchIQ</h1>
-    <HealthStatus />
     {user && (
       <p>
         Signed in as {user.username} ({user.role}) <button onClick={logout}>Log out</button>
@@ -53,8 +79,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
-      <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><CheckIn /></RequireRole>} />
+      <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
     </Routes>
-    </>
-  ) 
+  </>
+  );
 }

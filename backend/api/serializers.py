@@ -17,6 +17,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
 
+from .models import PitcherOuting, PitcherDailyCheckIn
 
 ## For getting an authenticated user's information
 class MeSerializer(serializers.ModelSerializer):
@@ -85,6 +86,7 @@ class PitcherDailyCheckInSerializer(serializers.ModelSerializer):
             "fatigue",
             "sleep_hours",
             "sleep_quality",
+            "notes",
             "created_at",
             "updated_at",
         ]
