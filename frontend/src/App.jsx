@@ -1,16 +1,18 @@
-import { Navigate, Route, Routes, Link } from "react-router-dom";
+import { Navigate, Route, Routes, Link, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
+import HighRiskAlerts from "./components/HighRiskAlerts";
 
 // Placeholder for now
 const Dashboard = () => (
   <>
     <NavBar active="dashboard" />
     <h2>Staff Dashboard</h2>
+    <HighRiskAlerts />
   </>
 );
 
@@ -56,8 +58,22 @@ function Home() {
 }
 
 // Main app component
-export default function App() {
+export default function App() { 
+  const { user, logout } = useAuth();
+  const location = useLocation();
   return (
+    // Displays the health status of the API
+    <>
+    <h1>PitchIQ</h1>
+    {user && (
+      <p>
+        Signed in as {user.username} ({user.role}) <button onClick={logout}>Log out</button>
+      </p>
+    )}
+    {user && (user.role === "manager" || user.role === "admin") && location.pathname !== "/dashboard" && (
+      <HighRiskAlerts compact />
+    )}
+
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -65,5 +81,6 @@ export default function App() {
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
     </Routes>
+  </>
   );
 }
