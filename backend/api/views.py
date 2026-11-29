@@ -8,7 +8,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import PitcherOuting, PitcherDailyCheckIn
+from .models import PitcherOuting, PitcherDailyCheckIn, User, Role
 from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer
 from .permissions import IsStaffRole, IsPitcher
 
@@ -30,11 +30,30 @@ class MeView(generics.RetrieveAPIView):
     def get_object(self):
         return self.request.user
 
+class StaffPitcherListView(generics.ListAPIView):
+    permission_classes = [IsStaffRole]
+
+    def get_queryset(self):
+        return User.objects.filter(role=Role.PITCHER).order_by("username")
+
+    def list(self, request, *args, **kwargs):
+        pitchers = self.get_queryset()
+        return Response([
+            {
+                "id": pitcher.id,
+                "name": pitcher.username,
+            }
+            for pitcher in pitchers
+        ])
+
 class PitcherOutingViewSet(viewsets.ModelViewSet):
     queryset = PitcherOuting.objects.select_related("pitcher")
     serializer_class = PitcherOutingSerializer
     permission_classes = [IsStaffRole]
     filterset_fields = ["pitcher", "outing_type", "date"]
+
+    def perform_create(self, serializer):
+        serializer.save()
 
 class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
     serializer_class = PitcherDailyCheckInSerializer

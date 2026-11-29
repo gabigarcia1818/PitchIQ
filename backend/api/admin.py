@@ -31,6 +31,7 @@ class PitcherOutingAdmin(admin.ModelAdmin):
         "pitch_count",
         "avg_velocity",
         "rest_days",
+        "notes",
     )
     list_filter = ("outing_type", "date", "pitcher__team")
     search_fields = ("pitcher__username",)

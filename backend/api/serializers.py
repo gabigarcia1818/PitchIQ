@@ -44,13 +44,16 @@ class PitcherOutingSerializer(serializers.ModelSerializer):
             "pitcher_username",
             "outing_type",
             "date",
+            "opponent",
+            "innings",
             "pitch_count",
             "avg_velocity",
             "rest_days",
+            "notes",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "pitcher_username", "created_at", "updated_at"]
 
 class PitcherDailyCheckInSerializer(serializers.ModelSerializer):
     pitcher_username = serializers.CharField(source="pitcher.username", read_only=True)
