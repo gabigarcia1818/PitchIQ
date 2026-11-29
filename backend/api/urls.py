@@ -15,7 +15,7 @@ from .views import (
 router = DefaultRouter()
 router.register(r"outings", PitcherOutingViewSet, basename="outing")
 router.register(
-    r"pitcher/daily-check-ins",
+    r"daily-check-ins",
     PitcherDailyCheckInViewSet,
     basename="daily-check-in"
 )
