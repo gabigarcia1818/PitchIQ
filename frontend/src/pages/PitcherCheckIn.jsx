@@ -3,11 +3,11 @@ import NavBar from "../components/NavBar";
 import api from "../api/client";
 
 const LEVELS = [
-  { value: "0", label: "None" },
-  { value: "1-2", label: "Mild" },
-  { value: "3-4", label: "Moderate" },
-  { value: "5-6", label: "High" },
-  { value: "7-10", label: "Severe" },
+  { value: "1", label: "None" },
+  { value: "2-3", label: "Mild" },
+  { value: "4-5", label: "Moderate" },
+  { value: "6-7", label: "High" },
+  { value: "8-10", label: "Severe" },
 ];
 
 const SORENESS_HINTS = ["", "A little tight", "Noticeably sore", "Limits movement", "Pain at rest"];
@@ -209,10 +209,10 @@ function daysAgo(key) {
 }
 
 function sorenessLabel(n) {
-  if (n === 0) return "None";
-  if (n <= 2) return "Mild";
-  if (n <= 4) return "Moderate";
-  if (n <= 6) return "High";
+  if (n === 1) return "None";
+  if (n <= 3) return "Mild";
+  if (n <= 5) return "Moderate";
+  if (n <= 7) return "High";
   return "Severe";
 }
 
@@ -233,7 +233,7 @@ function LevelPicker({ name, value, onChange, hints }) {
             <span className="pc-radio" />
             <span className="range mono">{lvl.value}</span>
             <span className="name">{lvl.label}</span>
-            {i > 0 && <span className="hint">{hints[i]}</span>}
+            <span className="hint">{hints[i]}</span>
           </button>
         );
       })}
@@ -294,7 +294,7 @@ export default function PitcherCheckIn({ outings = [] }) {
 
     try {
       const response = await api.post(
-        "/pitcher/daily-check-ins/",
+        "/daily-check-ins/",
         payload
       );
 
@@ -385,17 +385,17 @@ export default function PitcherCheckIn({ outings = [] }) {
               </label>
 
               <p className="pc-prompt">
-                How well did you sleep last night? Rate from 0 to 10.
+                How well did you sleep last night? Rate from 1 to 10.
               </p>
 
               <div className="pc-sleep-input">
                 <input
                     id="sleep-quality"
                     type="number"
-                    min="0"
+                    min="1"
                     max="10"
                     step="1"
-                    placeholder="0 - 10"
+                    placeholder="1 - 10"
                     value={sleepQuality}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -403,7 +403,7 @@ export default function PitcherCheckIn({ outings = [] }) {
                       if (
                           value === "" ||
                           (/^\d{1,2}$/.test(value) &&
-                              Number(value) >= 0 &&
+                              Number(value) >= 1 &&
                               Number(value) <= 10)
                       ) {
                         touch(setSleepQuality)(value);
@@ -413,20 +413,20 @@ export default function PitcherCheckIn({ outings = [] }) {
               </div>
 
               <div className="pc-help">
-                0 = very poor · 10 = excellent
+                1 = very poor · 10 = excellent
               </div>
             </div>
 
 
             <div className="pc-section">
-              <span className="pc-step mono">03</span>
+              <span className="pc-step mono">04</span>
               <p className="pc-prompt">Choose the level that best describes your soreness right now.</p>
               <LevelPicker name="Soreness" value={soreness} onChange={touch(setSoreness)} hints={SORENESS_HINTS}/>
               <PainNote/>
             </div>
 
             <div className="pc-section">
-              <span className="pc-step mono">04</span>
+              <span className="pc-step mono">05</span>
               <p className="pc-prompt">Choose your current fatigue level.</p>
               <LevelPicker name="Fatigue" value={fatigue} onChange={touch(setFatigue)} hints={FATIGUE_HINTS}/>
               <PainNote/>
@@ -434,7 +434,7 @@ export default function PitcherCheckIn({ outings = [] }) {
 
             <div className="pc-section">
               <div className="pc-notes-title">
-                <span className="pc-step mono" style={{margin: 0}}>05</span>
+                <span className="pc-step mono" style={{margin: 0}}>06</span>
                 <span className="t">Anything else to note?</span>
                 <span className="opt">Optional</span>
               </div>

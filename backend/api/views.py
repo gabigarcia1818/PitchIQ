@@ -1,5 +1,6 @@
 from django.utils import timezone
 from django.db import transaction, IntegrityError
+from .risk_scoring import recalculate_risk
 
 from rest_framework import viewsets, generics
 from rest_framework.decorators import api_view, permission_classes
@@ -8,8 +9,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import PitcherOuting, PitcherDailyCheckIn, User, Role
-from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer
+from .models import HighRiskAlert, PitcherDailyCheckIn, PitcherOuting, OutingType, User, Role, PitcherRiskAssessment
+from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer, HighRiskAlertSerializer
 from .permissions import IsStaffRole, IsPitcher
 
 @api_view(["GET"])
@@ -51,6 +52,21 @@ class PitcherOutingViewSet(viewsets.ModelViewSet):
     serializer_class = PitcherOutingSerializer
     permission_classes = [IsStaffRole]
     filterset_fields = ["pitcher", "outing_type", "date"]
+
+    def _save_and_update_risk(self, serializer):
+        with transaction.atomic():
+            outing = serializer.save()
+
+            if outing.outing_type == OutingType.GAME:
+                recalculate_risk(outing)
+            else:
+                PitcherRiskAssessment.objects.filter(outing=outing).delete()
+
+    def perform_create(self, serializer):
+        self._save_and_update_risk(serializer)
+
+    def perform_update(self, serializer):
+        self._save_and_update_risk(serializer)
 
     def perform_create(self, serializer):
         serializer.save()
@@ -95,3 +111,12 @@ class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
                 {"detail": "Only today's check-in can be deleted and replaced."}
             )
         instance.delete()
+
+class HighRiskAlertViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = HighRiskAlertSerializer
+    permission_classes = [IsStaffRole]
+    queryset = HighRiskAlert.objects.select_related(
+        "pitcher",
+        "risk_assessment",
+        "risk_assessment__outing",
+    )
