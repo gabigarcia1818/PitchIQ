@@ -6,6 +6,7 @@ import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
 import HighRiskAlerts from "./components/HighRiskAlerts";
+import AlertTrend from "./pages/AlertTrend";
 
 // Placeholder for now
 const Dashboard = () => (
@@ -79,6 +80,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
+      <Route path="/alerts/:alertId" element={<RequireRole roles={["manager", "admin"]}><AlertTrend /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
     </Routes>
   </>
