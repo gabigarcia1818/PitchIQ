@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 from django.utils import timezone
 from django.db import transaction, IntegrityError
 from .risk_scoring import recalculate_risk
@@ -14,29 +13,6 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import HighRiskAlert, PitcherOuting, PitcherDailyCheckIn, OutingType, PitcherRiskAssessment
 from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer, HighRiskAlertSerializer
 from .permissions import IsStaffRole, IsPitcher
-=======
-from django.db import IntegrityError, transaction
-from django.utils import timezone
-
-from rest_framework import generics, viewsets
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import ValidationError
-from rest_framework.response import Response
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework_simplejwt.views import TokenObtainPairView
-
-from . import permissions
-from .models import PitcherOuting, PitcherDailyCheckIn, Role
-from .permissions import IsStaffRole, IsPitcher
-from .serializers import (
-    PitcherOutingSerializer,
-    PitcherDailyCheckInSerializer,
-    MeSerializer,
-    RegisterSerializer,
-    RoleTokenSerializer
-)
-
->>>>>>> Stashed changes
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
@@ -52,10 +28,6 @@ class LoginView(TokenObtainPairView):
 
 class MeView(generics.RetrieveAPIView):
     serializer_class = MeSerializer
-<<<<<<< Updated upstream
-=======
-    permission_classes = [IsAuthenticated]
->>>>>>> Stashed changes
 
     def get_object(self):
         return self.request.user
@@ -85,18 +57,8 @@ class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
     serializer_class = PitcherDailyCheckInSerializer
     permission_classes = [IsPitcher]
 
-    http_method_names = ["get", "post", "head", "options"]
-
     def get_queryset(self):
         return PitcherDailyCheckIn.objects.filter(pitcher=self.request.user)
-
-    def get_permissions(self):
-        permissions = super().get_permissions()
-
-        if self.action == "create":
-            permissions.append(IsPitcher())
-
-        return permissions
 
     def perform_create(self, serializer):
         pitcher = self.request.user
@@ -123,7 +85,6 @@ class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
 
             if duplicate_exists:
                 raise ValidationError({"detail": "You have already checked in."})
-<<<<<<< Updated upstream
             raise
 
     def perform_destroy(self, instance):
@@ -141,6 +102,3 @@ class HighRiskAlertViewSet(viewsets.ReadOnlyModelViewSet):
         "risk_assessment",
         "risk_assessment__outing",
     )
-=======
-            raise
->>>>>>> Stashed changes
