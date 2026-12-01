@@ -70,7 +70,9 @@ export default function OutingLog() {
       }
     };
 
-    void fetchOutings();
+    fetchOutings().catch((err) => {
+      console.error("Unexpected error loading outings:", err);
+    });
   }, []);
 
 
