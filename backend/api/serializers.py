@@ -1,9 +1,8 @@
 from rest_framework import serializers
-from .models import PitcherOuting, PitcherDailyCheckIn
+from .models import PitcherOuting, PitcherDailyCheckIn, HighRiskAlert, PitcherRiskAssessment
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import User
-from .models import HighRiskAlert, PitcherRiskAssessment
+from .models import User, HighRiskAlert, PitcherRiskAssessment
 from .alerts import is_high_risk
 
 ## For registering or creating a new user
@@ -52,9 +51,12 @@ class PitcherOutingSerializer(serializers.ModelSerializer):
             "pitcher_username",
             "outing_type",
             "date",
+            "opponent",
+            "innings",
             "pitch_count",
             "avg_velocity",
             "rest_days",
+            "notes",
             "batters_faced",
             "innings_pitched_approx",
             "max_velo",
@@ -72,7 +74,7 @@ class PitcherOutingSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at", "risk_assessment"]
+        read_only_fields = ["id", "pitcher_username", "created_at", "updated_at", "risk_assessment"]
 
 class PitcherDailyCheckInSerializer(serializers.ModelSerializer):
     pitcher_username = serializers.CharField(source="pitcher.username", read_only=True)
