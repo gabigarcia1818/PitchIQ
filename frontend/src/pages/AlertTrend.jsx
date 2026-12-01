@@ -69,7 +69,7 @@ export default function AlertTrend() {
         if (!cancelled) setStatus("error");
       }
     }
-    load();
+    void load();
     return () => {
       cancelled = true;
     };
