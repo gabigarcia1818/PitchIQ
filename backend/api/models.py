@@ -10,7 +10,11 @@ class Role(models.TextChoices):
 
 
 class OutingType(models.TextChoices):
+    BULLPEN = "bullpen", "Bullpen"
     GAME = "game", "Game"
+    SCRIMMAGE = "scrimmage", "Scrimmage"
+    LIVE_BP = "live_bp", "Live BP"
+    LONG_TOSS = "long_toss", "Long Toss"
     TRAINING = "training", "Training"
 
 
@@ -54,6 +58,17 @@ class User(AbstractUser):
 
 rating_validator = [MinValueValidator(1), MaxValueValidator(10)]
 
+def validate_innings(value):
+    if value is not None:
+        innings_str = str(value)
+        whole, *fraction = innings_str.split(".")
+
+        if not whole.isdigit() or (fraction and fraction[0] not in ["0", "1", "2"]):
+            from django.core.exceptions import ValidationError
+            raise ValidationError(
+                "Innings must be entered as whole innings, .1, or .2 (e.g. 4, 4.1, 4.2)."
+            )
+
 
 class PitcherOuting(models.Model):
     """One row per game or training session."""
@@ -66,11 +81,22 @@ class PitcherOuting(models.Model):
     )
     outing_type = models.CharField(max_length=20, choices=OutingType.choices)
     date = models.DateField()
-    pitch_count = models.PositiveIntegerField()
+    opponent = models.CharField(max_length=100, blank=True)
+    innings = models.DecimalField(
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[validate_innings],
+    )
+    pitch_count = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
     avg_velocity = models.DecimalField(max_digits=5, decimal_places=2)
     rest_days = models.PositiveIntegerField(
         help_text="Days of rest before this outing.",
     )
+    notes = models.TextField(blank=True, max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

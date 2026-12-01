@@ -6,15 +6,23 @@ from api.risk_scoring import load_baseline
 
 class RiskAssessmentApiTests(APITestCase):
     def setUp(self):
+        from api.models import Team
+
+        self.team = Team.objects.create(name="Test Team")
+
         manager = User.objects.create_user(
             username="manager_test",
             role=Role.MANAGER,
+            team=self.team,
         )
+
         self.pitcher = User.objects.create_user(
             username="pitcher_test",
             role=Role.PITCHER,
             throws_left=True,
+            team=self.team,
         )
+
         self.client.force_authenticate(user=manager)
 
     def test_risk_on_new_outing(self):
@@ -31,6 +39,7 @@ class RiskAssessmentApiTests(APITestCase):
         }
 
         response = self.client.post("/api/outings/", payload, format="json")
+        print(response.data)
 
         self.assertEqual(response.status_code, 201)
         assessment_data = response.data["risk_assessment"]

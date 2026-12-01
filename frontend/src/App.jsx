@@ -5,7 +5,9 @@ import Register from "./pages/Register";
 import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
+import OutingLog from "./pages/OutingLog";
 import Dashboard from "./pages/StaffDashboard";
+import PitcherDetail from "./pages/PitcherDetail";
 import HighRiskAlerts from "./components/HighRiskAlerts";
 import AlertTrend from "./pages/AlertTrend";
 
@@ -51,7 +53,7 @@ function Home() {
 }
 
 // Main app component
-export default function App() { 
+export default function App() {
   const { user, logout } = useAuth();
   const location = useLocation();
   return (
@@ -74,6 +76,8 @@ export default function App() {
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/alerts/:alertId" element={<RequireRole roles={["manager", "admin"]}><AlertTrend /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
+      <Route path="/pitchers/:pitcherId" element={<RequireRole roles={["manager", "admin"]}><PitcherDetail /></RequireRole>} />
+      <Route path="/outing-log" element={<RequireRole roles={["manager", "admin"]}><OutingLog /></RequireRole>} />
     </Routes>
   </>
   );
