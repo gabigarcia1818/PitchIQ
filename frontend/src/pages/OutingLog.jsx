@@ -216,7 +216,7 @@ export default function OutingLog({ outings = [] }) {
   useEffect(() => {
     const fetchPitchers = async () => {
       try {
-        const response = await api.get("/api/pitchers/");
+        const response = await api.get("/staff/pitchers/");
         setPitchers(response.data);
       } catch (err) {
         console.error("Unable to load pitchers:", err);
