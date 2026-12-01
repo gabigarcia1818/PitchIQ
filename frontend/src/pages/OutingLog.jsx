@@ -184,24 +184,14 @@ export default function OutingLog() {
 
       console.log("Outing saved:", response.data);
 
-      setOutings((previous) => {
-        const updated = previous.filter(
-          (outing) => outing.id !== response.data.id
-        );
-
-        return [...updated, response.data];
-      });
-
       setSaved(true);
       setEditing(false);
-
     } catch (err) {
       setError(formatApiError(err.response?.data, "Unable to save outing. Please try again."));
     } finally {
       setLoading(false);
     }
   };
-
 
 
   return (
