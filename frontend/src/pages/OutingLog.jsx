@@ -232,7 +232,7 @@ export default function OutingLog({ outings = [] }) {
       }
     };
 
-    fetchPitchers();
+    void fetchPitchers();
   }, []);
 
   const touch = (setter) => (v) => {
