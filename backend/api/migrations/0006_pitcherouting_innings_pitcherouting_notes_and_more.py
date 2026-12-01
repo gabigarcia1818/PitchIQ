@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('api', '0003_pitcherdailycheckin_notes'),
+        ('api', '0005_pitcherdailycheckin_notes'),
     ]
 
     operations = [

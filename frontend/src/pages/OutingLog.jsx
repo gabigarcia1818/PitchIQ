@@ -213,6 +213,7 @@ export default function OutingLog({ outings = [] }) {
   const [pitches, setPitches] = useState("");
   const [innings, setInnings] = useState("");
   const [velocity, setVelocity] = useState("");
+  const [fastballVelocity, setFastballVelocity] = useState("");
   const [restDays, setRestDays] = useState("");
   const [notes, setNotes] = useState("");
   const [saved, setSaved] = useState(false);
@@ -243,6 +244,7 @@ export default function OutingLog({ outings = [] }) {
   const inningsValid = isValidInnings(innings);
   const pitchesValid = /^\d+$/.test(pitches) && Number(pitches) >= 1;
   const velocityValid = velocity !== "";
+  const fastballVelocityValid = fastballVelocity !== "";
   const restDaysValid =
     /^\d+$/.test(restDays) && Number(restDays) >= 0;
 
@@ -252,6 +254,7 @@ export default function OutingLog({ outings = [] }) {
     sessionType &&
     pitchesValid &&
     velocityValid &&
+      fastballVelocityValid &&
     restDaysValid &&
     (!showGameFields || inningsValid)
   );
@@ -276,6 +279,7 @@ export default function OutingLog({ outings = [] }) {
       innings: showGameFields ? Number(innings) : null,
       pitch_count: Number(pitches),
       avg_velocity: Number(velocity),
+      avg_fastball_velo: Number(fastballVelocity),
       rest_days: Number(restDays),
       notes: notes.trim(),
     };
@@ -394,23 +398,23 @@ export default function OutingLog({ outings = [] }) {
                 <div>
                   <label className="ol-label" htmlFor="total-pitches">Total pitches</label>
                   <div className={`ol-metric${pitches !== "" && !pitchesValid ? " invalid" : ""}`}>
-                  <input
-                    id="total-pitches"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={pitches}
-                      onChange={digits(setPitches)}
-                      aria-invalid={pitches !== "" && !pitchesValid}
+                    <input
+                        id="total-pitches"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={pitches}
+                        onChange={digits(setPitches)}
+                        aria-invalid={pitches !== "" && !pitchesValid}
                     />
                     <span className="unit mono">PITCHES</span>
                   </div>
 
                   {pitches !== "" && !pitchesValid ? (
-                    <div className="ol-help" style={{ color: "var(--red)" }}>
-                      Pitch count must be at least 1.
-                    </div>
+                      <div className="ol-help" style={{color: "var(--red)"}}>
+                        Pitch count must be at least 1.
+                      </div>
                   ) : (
-                    <div className="ol-help">Game pitches, excluding warm-ups</div>
+                      <div className="ol-help">Game pitches, excluding warm-ups</div>
                   )}
                 </div>
                 {showGameFields && (
@@ -445,6 +449,25 @@ export default function OutingLog({ outings = [] }) {
                     <span className="unit mono">MPH</span>
                   </div>
                   <div className="ol-help">Average pitch velocity from this session</div>
+                </div>
+
+                <div>
+                  <label className="ol-label" htmlFor="fastball-velocity">
+                    Average fastball velocity
+                  </label>
+                  <div className="ol-metric">
+                    <input
+                        id="fastball-velocity"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={fastballVelocity}
+                        onChange={digits(setFastballVelocity)}
+                    />
+                    <span className="unit mono">MPH</span>
+                  </div>
+                  <div className="ol-help">
+                    Average velocity of fastballs thrown during this session
+                  </div>
                 </div>
               </div>
             </div>
