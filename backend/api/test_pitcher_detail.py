@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from rest_framework.test import APITestCase
 
-from api.models import OutingType, PitcherOuting, PitcherRiskAssessment, Role, User
+from api.models import OutingType, PitcherOuting, PitcherRiskAssessment, Role, Team, User
 
 
 def _outing(pitcher, date, probability=None, outing_type=OutingType.GAME):
@@ -25,13 +25,18 @@ def _outing(pitcher, date, probability=None, outing_type=OutingType.GAME):
 
 class PitcherDetailApiTests(APITestCase):
     def setUp(self):
+        team = Team.objects.create(name="Detail Team")
         self.manager = User.objects.create_user(
-            username="detail_manager", password="test-password", role=Role.MANAGER
+            username="detail_manager",
+            password="test-password",
+            role=Role.MANAGER,
+            team=team,
         )
         self.pitcher = User.objects.create_user(
             username="detail_pitcher",
             password="test-password",
             role=Role.PITCHER,
+            team=team,
             first_name="Sam",
             last_name="Starter",
         )
