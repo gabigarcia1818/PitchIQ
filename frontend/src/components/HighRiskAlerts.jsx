@@ -50,11 +50,13 @@ export default function HighRiskAlerts({ compact = false }) {
   }, [compact]);
 
   function acknowledge(id) {
+    const alertId = Number.parseInt(id, 10);
+    if (!Number.isSafeInteger(alertId)) return;
     setAckError("");
     api
-      .post(`/high-risk-alerts/${id}/acknowledge/`)
+      .post(`/high-risk-alerts/${encodeURIComponent(alertId)}/acknowledge/`)
       .then((response) => {
-        setAlerts((current) => current.map((a) => (a.id === id ? response.data : a)));
+        setAlerts((current) => current.map((a) => (a.id === alertId ? response.data : a)));
       })
       .catch(() => setAckError("Could not acknowledge that alert."));
   }
