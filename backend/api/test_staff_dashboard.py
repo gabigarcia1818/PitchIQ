@@ -26,20 +26,39 @@ def _score_outing(pitcher, date, probability, outing_type=OutingType.GAME):
 class StaffDashboardApiTests(APITestCase):
     def setUp(self):
         team = Team.objects.create(name="Gators")
+
         self.manager = User.objects.create_user(
-            username="dash_manager", password="test-password", role=Role.MANAGER
+            username="dash_manager",
+            password="test-password",
+            role=Role.MANAGER,
+            team=team,
         )
+
         self.admin = User.objects.create_user(
-            username="dash_admin", password="test-password", role=Role.ADMIN
+            username="dash_admin",
+            password="test-password",
+            role=Role.ADMIN,
         )
+
         self.ace = User.objects.create_user(
-            username="ace", password="test-password", role=Role.PITCHER, team=team
+            username="ace",
+            password="test-password",
+            role=Role.PITCHER,
+            team=team,
         )
+
         self.reliever = User.objects.create_user(
-            username="reliever", password="test-password", role=Role.PITCHER
+            username="reliever",
+            password="test-password",
+            role=Role.PITCHER,
+            team=team,
         )
+
         self.rookie = User.objects.create_user(
-            username="rookie", password="test-password", role=Role.PITCHER
+            username="rookie",
+            password="test-password",
+            role=Role.PITCHER,
+            team=team,
         )
 
         _score_outing(self.ace, "2026-11-01", "0.20")
