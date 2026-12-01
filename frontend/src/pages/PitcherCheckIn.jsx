@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import NavBar from "../components/NavBar";
 import api from "../api/client";
 import "../styles/formPage.css";
+import { useAuth } from "../auth/AuthContext";
 import { Icon, lastSevenDays, formatDate, daysAgo, toKey, formatApiError } from "../utils/formShared";
 
 const LEVELS = [
@@ -70,8 +71,56 @@ function PainNote() {
   );
 }
 
-export default function PitcherCheckIn({ outings = [] }) {
+export default function PitcherCheckIn() {
+  const { user } = useAuth();
+
+  const [outings, setOutings] = useState([]);
+  const [outingsLoading, setOutingsLoading] = useState(true);
+  const [outingsError, setOutingsError] = useState("");
+  const [checkInId, setCheckInId] = useState(null);
   const [date, setDate] = useState(() => toKey(new Date()));
+  useEffect(() => {
+    const fetchOutings = async () => {
+      try {
+        setOutingsLoading(true);
+        setOutingsError("");
+
+        const response = await api.get("/outings/");
+        setOutings(response.data);
+      } catch (err) {
+        console.error("Error loading outings:", err);
+        setOutingsError("Unable to load outing history.");
+      } finally {
+        setOutingsLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchOutings();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const fetchTodayCheckIn = async () => {
+      try {
+        const response = await api.get("/daily-check-ins/");
+
+        const todayCheckIn = response.data.find(
+          (checkIn) => checkIn.date === date
+        );
+
+        if (todayCheckIn) {
+          setCheckInId(todayCheckIn.id);
+        }
+      } catch (err) {
+        console.error("Error loading today's check-in:", err);
+      }
+    };
+
+    if (user) {
+      fetchTodayCheckIn();
+    }
+  }, [user, date]);
   const [sleep, setSleep] = useState("");
   const [sleepQuality, setSleepQuality] = useState("");
   const [soreness, setSoreness] = useState("");
@@ -120,10 +169,41 @@ export default function PitcherCheckIn({ outings = [] }) {
 
       console.log("Check-in saved:", response.data);
       setSaved(true);
+      setCheckInId(response.data.id);
     } catch (err) {
       setError(formatApiError(err.response?.data, "Unable to save check-in. Please try again."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+  if (!checkInId) return;
+
+  const confirmed = window.confirm(
+    "Delete today's check-in? You can submit a new one afterward."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await api.delete(`/daily-check-ins/${checkInId}/`);
+
+    setCheckInId(null);
+    setSaved(false);
+
+    setSleep("");
+    setSleepQuality("");
+    setSoreness("");
+    setFatigue("");
+    setNotes("");
+    } catch (err) {
+      setError(
+        formatApiError(
+          err.response?.data,
+          "Unable to delete check-in. Please try again."
+        )
+      );
     }
   };
 
@@ -262,6 +342,15 @@ export default function PitcherCheckIn({ outings = [] }) {
                   ? "Check-in saved"
                   : "Save check-in"}
               </button>
+              {checkInId && (
+                <button
+                  className="pc-delete"
+                  onClick={handleDelete}
+                  type="button"
+                >
+                  Delete today's check-in
+                </button>
+              )}
 
               {error && (
                 <p className="pc-help error" role="alert">
@@ -277,23 +366,27 @@ export default function PitcherCheckIn({ outings = [] }) {
                 <h2 className="display">Last Outing</h2>
                 {lastOuting && <a className="pc-link" href="#history">History {Icon.arrow}</a>}
               </div>
-              {lastOuting ? (
+              {outingsLoading ? (
+                  <p className="pc-empty">Loading outing history...</p>
+              ) : outingsError ? (
+                  <p className="pc-empty">{outingsError}</p>
+              ) : lastOuting ? (
                   <>
                     <div className="pc-meta">
-                      {formatDate(lastOuting.date)} · {lastOuting.type} · {daysAgo(lastOuting.date)}
+                      {formatDate(lastOuting.date)} · {lastOuting.outing_type} · {daysAgo(lastOuting.date)}
                     </div>
                     <div className="pc-stats">
                       <div className="pc-stat">
-                        <div className="v mono">{lastOuting.pitches ?? "–"}</div>
+                        <div className="v mono">{lastOuting.pitch_count ?? "–"}</div>
                         <div className="k mono">PITCHES</div>
                       </div>
                       <div className="pc-stat">
-                        <div className="v mono">{lastOuting.ip ?? "–"}</div>
+                        <div className="v mono">{lastOuting.innings ?? "–"}</div>
                         <div className="k mono">IP</div>
                       </div>
                       <div className="pc-stat">
-                        <div className="v mono">{lastOuting.topMph ?? "–"}</div>
-                        <div className="k mono">TOP MPH</div>
+                        <div className="v mono">{lastOuting.avg_velocity ?? "–"}</div>
+                        <div className="k mono">AVG MPH</div>
                       </div>
                     </div>
                     {lastOuting.soreness != null && (
