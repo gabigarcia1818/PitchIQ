@@ -5,16 +5,8 @@ import Register from "./pages/Register";
 import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
+import Dashboard from "./pages/StaffDashboard";
 import HighRiskAlerts from "./components/HighRiskAlerts";
-
-// Placeholder for now
-const Dashboard = () => (
-  <>
-    <NavBar active="dashboard" />
-    <h2>Staff Dashboard</h2>
-    <HighRiskAlerts />
-  </>
-);
 
 function RequireRole({ roles, children }) {
   const { user, loading } = useAuth();
