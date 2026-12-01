@@ -1,6 +1,8 @@
 import { useState } from "react";
 import NavBar from "../components/NavBar";
 import api from "../api/client";
+import "../styles/formPage.css";
+import { Icon, lastSevenDays, formatDate, daysAgo, toKey, formatApiError } from "../utils/formShared";
 
 const LEVELS = [
   { value: "1", label: "None" },
@@ -13,162 +15,6 @@ const LEVELS = [
 const SORENESS_HINTS = ["", "A little tight", "Noticeably sore", "Limits movement", "Pain at rest"];
 const FATIGUE_HINTS = ["", "A little tired", "More tired than normal", "Exhausted", "Can't get through practice"];
 
-const css = `
-.pc { --navy:#0b1730; --blue:#2447c4; --blue-soft:#eef2ff; --red:#d93a3a; --green:#1f6b45;
-  --ink:#0b1730; --muted:#5b6578; --line:#e3e6ec; --bg:#f6f7f9;
-  font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--bg); min-height: 100vh; }
-.pc * { box-sizing: border-box; }
-.pc { text-align: left; width: 100%; }
-.pc h1, .pc h2 { color: var(--ink); margin: 0; line-height: 1.1; }
-.pc button, .pc input, .pc textarea, .pc select { font-family: inherit; }
-.pc .display { font-family: "Barlow Condensed", "Oswald", Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; font-weight: 600; }
-.pc .mono { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; }
-
-.pc-nav { background: var(--navy); height: 75px; display: flex; align-items: center; justify-content: space-between; padding: 0 58px; }
-.pc-nav-links { display: flex; gap: 32px; height: 100%; }
-.pc-nav-link { background: none; border: 0; color: #aab3c5; font: 500 14px Inter, sans-serif; cursor: pointer; height: 100%; position: relative; padding: 0; }
-.pc-nav-link.active { color: #fff; }
-.pc-nav-link.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--red); }
-.pc-nav-right { display: flex; align-items: center; gap: 20px; color: #fff; }
-.pc-bell { background: none; border: 0; color: #cfd6e4; cursor: pointer; display: grid; place-items: center; }
-.pc-divider { width: 1px; height: 28px; background: rgba(255,255,255,.18); }
-.pc-user { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
-.pc-avatar { width: 34px; height: 34px; border-radius: 50%; background: #26365a; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
-
-.pc-main { max-width: 1272px; margin: 0 auto; padding: 32px 58px 64px; }
-.pc-eyebrow-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-.pc-eyebrow { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .18em; font-weight: 600; color: var(--muted); }
-.pc-eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--red); }
-.pc-season { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.pc-season::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
-
-.pc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-@media (max-width: 960px) { .pc-grid { grid-template-columns: 1fr; } .pc-nav { padding: 0 20px; } .pc-main { padding: 24px 20px 48px; } }
-
-.pc-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-.pc-card-head { display: flex; justify-content: space-between; align-items: center; padding: 22px 26px; border-bottom: 1px solid var(--line); }
-.pc-card-head h1 { margin: 0; font-size: 28px; }
-.pc-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .1em; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #f1f3f7; color: var(--muted); }
-.pc-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #9aa3b5; }
-.pc-badge.saved { background: #e6f4ec; color: var(--green); }
-.pc-badge.saved::before { background: var(--green); }
-
-.pc-section { padding: 26px 26px 22px; border-bottom: 1px solid var(--line); }
-.pc-section:last-of-type { border-bottom: 0; }
-.pc-step { font-size: 11px; color: var(--blue); margin-bottom: 14px; display: block; }
-.pc-label { font-size: 13px; font-weight: 600; margin-bottom: 10px; display: block; }
-.pc-prompt { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
-
-.pc-date { position: relative; width: 387px; max-width: 100%; }
-.pc-date input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; font: 14px Inter, sans-serif; color: var(--ink); background: #fff; }
-.pc-date input:focus, .pc-notes textarea:focus { outline: 2px solid rgba(36,71,196,.35); border-color: var(--blue); }
-
-.pc-sleep-input { position: relative; width: 387px; max-width: 100%; }
-.pc-sleep-input input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 56px 0 14px; font: 14px Inter, system-ui, sans-serif; color: var(--ink); background: #fff; }
-.pc-sleep-input input::placeholder { color: #9aa3b5; }
-.pc-sleep-input input:focus { outline: 2px solid rgba(36,71,196,.35); border-color: var(--blue); }
-.pc-sleep-input.invalid input { border-color: var(--red); }
-.pc-sleep-input .unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 11px; letter-spacing: .08em; color: var(--muted); pointer-events: none; }
-.pc-help { font-size: 12px; color: var(--muted); margin-top: 12px; }
-.pc-help.error { color: var(--red); }
-.pc-save:disabled { background: #9fb0e0; cursor: not-allowed; }
-.pc-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-@media (max-width: 720px) { .pc-options { grid-template-columns: repeat(2, 1fr); } }
-.pc-option { position: relative; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 12px 14px 14px; cursor: pointer; min-height: 80px; font-family: inherit; color: var(--ink); }
-.pc-option:hover { border-color: #b8c2d9; }
-.pc-option.selected { border: 2px solid var(--blue); background: var(--blue-soft); padding: 11px 13px 13px; }
-.pc-option .range { font-size: 11px; color: var(--muted); display: block; margin-bottom: 8px; }
-.pc-option.selected .range { color: var(--blue); }
-.pc-option .name { font-size: 14px; font-weight: 600; display: block; }
-.pc-option.selected .name { color: var(--blue); }
-.pc-option .hint { font-size: 11px; color: var(--muted); display: block; margin-top: 4px; }
-.pc-radio { position: absolute; top: 10px; right: 10px; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #c4cad8; background: #fff; }
-.pc-option.selected .pc-radio { border: 4px solid var(--blue); }
-
-.pc-note { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 14px 0 0; }
-.pc-note svg { flex: none; }
-
-.pc-notes-title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
-.pc-notes-title .t { font-size: 16px; font-weight: 600; }
-.pc-notes-title .opt { font-size: 12px; color: var(--muted); }
-.pc-notes { position: relative; }
-.pc-notes textarea { width: 100%; height: 68px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 24px; font: 14px Inter, sans-serif; color: var(--ink); }
-.pc-count { position: absolute; right: 14px; top: 12px; font-size: 10px; color: #9aa3b5; pointer-events: none; }
-
-.pc-foot { padding: 18px 26px 26px; background: #fafbfc; border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
-.pc-save { display: inline-flex; align-items: center; gap: 10px; background: var(--blue); color: #fff; border: 0; border-radius: 8px; height: 44px; padding: 0 26px; font: 600 14px Inter, sans-serif; cursor: pointer; }
-.pc-save:hover { background: #1b3aa6; }
-
-.pc-side { display: flex; flex-direction: column; gap: 16px; }
-.pc-side-card { padding: 22px 20px; }
-.pc-side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.pc-side-head h2 { margin: 0; font-size: 20px; }
-.pc-link { color: var(--blue); font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
-.pc-meta { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
-.pc-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-.pc-stat .v { font-size: 26px; font-weight: 500; }
-.pc-stat .k { font-size: 9px; letter-spacing: .1em; color: var(--muted); margin-top: 6px; }
-.pc-sore { display: flex; justify-content: space-between; font-size: 11px; margin-top: 16px; color: var(--muted); }
-.pc-sore b { color: var(--green); font-weight: 600; }
-
-.pc-empty { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; }
-.pc-total { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
-.pc-total .n { font-size: 32px; font-weight: 500; }
-.pc-total .u { font-size: 11px; color: var(--muted); }
-.pc-bars { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; height: 84px; gap: 6px; }
-.pc-bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
-.pc-bar { width: 22px; border-radius: 3px; background: #aebfe6; }
-.pc-bar.today { background: var(--blue); }
-.pc-bar.zero { height: 2px !important; background: #e3e6ec; }
-.pc-days { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; text-align: center; font-size: 9px; color: var(--muted); }
-.pc-days .today { color: var(--ink); font-weight: 700; }
-.pc-legend { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 10px; color: var(--muted); }
-.pc-legend::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
-`;
-
-const Icon = {
-  bell: (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-      <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
-    </svg>
-  ),
-  chevron: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  ),
-  info: (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5M12 8h.01" />
-    </svg>
-  ),
-  check: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m5 12 5 5 9-10" />
-    </svg>
-  ),
-  arrow: (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 17 17 7M8 7h9v9" />
-    </svg>
-  ),
-  chart: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6578" strokeWidth="2" strokeLinecap="round">
-      <path d="M6 20v-6M12 20V6M18 20v-10" />
-    </svg>
-  ),
-};
-
-const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-
-const pad = (n) => String(n).padStart(2, "0");
-const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const parseKey = (key) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
 
 function levelToNumber(value) {
   if (value === "") return null;
@@ -180,32 +26,6 @@ function levelToNumber(value) {
   const [min, max] = value.split("-").map(Number);
 
   return Math.round((min + max) / 2);
-}
-
-// Last 7 calendar days ending today, with pitch totals from logged outings
-function lastSevenDays(outings) {
-  const now = new Date();
-  const days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    const key = toKey(d);
-    const pitches = outings
-      .filter((o) => o.date === key)
-      .reduce((sum, o) => sum + (Number(o.pitches) || 0), 0);
-    days.push({ label: DAY_LETTERS[d.getDay()], pitches, today: i === 0 });
-  }
-  return days;
-}
-
-const formatDate = (key) => parseKey(key).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-
-function daysAgo(key) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diff = Math.round((today - parseKey(key)) / 86400000);
-  if (diff <= 0) return "today";
-  if (diff === 1) return "yesterday";
-  return `${diff} days ago`;
 }
 
 function sorenessLabel(n) {
@@ -301,25 +121,7 @@ export default function PitcherCheckIn({ outings = [] }) {
       console.log("Check-in saved:", response.data);
       setSaved(true);
     } catch (err) {
-      const data = err.response?.data;
-
-      if (data?.detail) {
-        setError(data.detail);
-      } else if (data) {
-        setError(
-          Object.entries(data)
-            .map(([field, messages]) =>
-              `${field}: ${
-                Array.isArray(messages)
-                  ? messages.join(", ")
-                  : messages
-              }`
-            )
-            .join(" | ")
-        );
-      } else {
-        setError("Unable to save check-in. Please try again.");
-      }
+      setError(formatApiError(err.response?.data, "Unable to save check-in. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -328,7 +130,6 @@ export default function PitcherCheckIn({ outings = [] }) {
 
   return (
     <div className="pc">
-      <style>{css}</style>
 
       <NavBar active="check-in" />
 

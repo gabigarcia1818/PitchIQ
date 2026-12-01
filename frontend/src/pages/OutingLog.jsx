@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import NavBar from "../components/NavBar";
 import api from "../api/client";
 import { useSearchParams } from "react-router-dom";
+import "../styles/formPage.css";
+import { Icon, lastSevenDays, formatDate, daysAgo, formatApiError } from "../utils/formShared";
 
 const SESSION_TYPES = ["Bullpen", "Game", "Scrimmage", "Live BP", "Long toss", "Training"];
 
@@ -394,25 +396,7 @@ export default function OutingLog() {
       setEditing(false);
 
     } catch (err) {
-      const data = err.response?.data;
-
-      if (data?.detail) {
-        setError(data.detail);
-      } else if (data) {
-        setError(
-          Object.entries(data)
-            .map(([field, messages]) =>
-              `${field}: ${
-                Array.isArray(messages)
-                  ? messages.join(", ")
-                  : messages
-              }`
-            )
-            .join(" | ")
-        );
-      } else {
-        setError("Unable to save outing. Please try again.");
-      }
+      setError(formatApiError(err.response?.data, "Unable to save outing. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -422,7 +406,6 @@ export default function OutingLog() {
 
   return (
     <div className="ol">
-      <style>{css}</style>
 
       <NavBar active="outing-log" />
 
