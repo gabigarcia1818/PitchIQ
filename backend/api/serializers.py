@@ -2,18 +2,23 @@ from rest_framework import serializers
 from .models import PitcherOuting, PitcherDailyCheckIn
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import User
+from .models import Role, User
 from .models import HighRiskAlert, PitcherRiskAssessment
 from .alerts import is_high_risk
 
 ## For registering or creating a new user
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
+    # Admins are still assigned by an existing admin, so only these two can be picked at signup
+    role = serializers.ChoiceField(
+        choices=[(Role.PITCHER, "Pitcher"), (Role.MANAGER, "Manager")],
+        default=Role.PITCHER,
+    )
 
     class Meta:
         model = User
         fields = ["id", "username", "email", "password", "role"]
-        read_only_fields = ["id", "role"]
+        read_only_fields = ["id"]
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
