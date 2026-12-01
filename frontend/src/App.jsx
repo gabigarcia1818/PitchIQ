@@ -7,6 +7,7 @@ import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
 import OutingLog from "./pages/OutingLog";
 import Dashboard from "./pages/StaffDashboard";
+import PitcherDetail from "./pages/PitcherDetail";
 import HighRiskAlerts from "./components/HighRiskAlerts";
 import AlertTrend from "./pages/AlertTrend";
 import SessionHistory from "./pages/SessionHistory";
@@ -70,8 +71,9 @@ export default function App() {
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/alerts/:alertId" element={<RequireRole roles={["manager", "admin"]}><AlertTrend /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
-        <Route path="/outing-log" element={<RequireRole roles={["manager", "admin"]}><OutingLog /></RequireRole>} />
       <Route path="/session-history" element={<RequireRole roles={["manager", "admin"]}><SessionHistory /></RequireRole>} />
+      <Route path="/pitchers/:pitcherId" element={<RequireRole roles={["manager", "admin"]}><PitcherDetail /></RequireRole>} />
+      <Route path="/outing-log" element={<RequireRole roles={["manager", "admin"]}><OutingLog /></RequireRole>} />
     </Routes>
   </>
   );
