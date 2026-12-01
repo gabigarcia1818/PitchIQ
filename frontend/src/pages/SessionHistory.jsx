@@ -149,7 +149,7 @@ export default function SessionHistory() {
       }
     };
 
-    fetchOutings();
+    void fetchOutings();
   }, []);
 
   return (
