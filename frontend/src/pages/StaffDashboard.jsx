@@ -135,7 +135,7 @@ export default function StaffDashboard() {
                   {filteredPitchers.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        {displayName(p)}
+                        <Link to={`/pitchers/${p.id}`}>{displayName(p)}</Link>
                         <span className="username">{p.username}</span>
                       </td>
                       <td>{p.team_name ?? "-"}</td>
