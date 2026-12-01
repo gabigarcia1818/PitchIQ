@@ -1,10 +1,9 @@
 from rest_framework import serializers
-from .models import PitcherOuting, PitcherDailyCheckIn
+from .models import PitcherOuting, PitcherDailyCheckIn, HighRiskAlert, PitcherRiskAssessment, User
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import User
-from .models import HighRiskAlert, PitcherRiskAssessment
 from .alerts import is_high_risk
+from .access import pitchers_for
 
 ## For registering or creating a new user
 class RegisterSerializer(serializers.ModelSerializer):
@@ -17,8 +16,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
-
-from .models import PitcherOuting, PitcherDailyCheckIn
 
 ## For getting an authenticated user's information
 class MeSerializer(serializers.ModelSerializer):
@@ -52,9 +49,12 @@ class PitcherOutingSerializer(serializers.ModelSerializer):
             "pitcher_username",
             "outing_type",
             "date",
+            "opponent",
+            "innings",
             "pitch_count",
             "avg_velocity",
             "rest_days",
+            "notes",
             "batters_faced",
             "innings_pitched_approx",
             "max_velo",
@@ -72,7 +72,17 @@ class PitcherOutingSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at", "risk_assessment"]
+        read_only_fields = ["id", "pitcher_username", "created_at", "updated_at", "risk_assessment"]
+
+    def validate_pitcher(self, pitcher):
+        user = self.context["request"].user
+
+        if not pitchers_for(user).filter(pk=pitcher.pk).exists():
+            raise serializers.ValidationError(
+                "You do not have access to this pitcher."
+            )
+
+        return pitcher
 
 class PitcherDailyCheckInSerializer(serializers.ModelSerializer):
     pitcher_username = serializers.CharField(source="pitcher.username", read_only=True)

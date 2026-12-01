@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/client";
 import "./HighRiskAlerts.css";
+import { Link } from "react-router-dom";
 
 function formatScore(score) {
   const value = Number(score);
@@ -42,8 +43,10 @@ export default function HighRiskAlerts({ compact = false }) {
     const extra = alerts.length > 1 ? ` and ${alerts.length - 1} more` : "";
     return (
       <div className="high-risk-banner" role="status">
-        High-risk alert: {latest.pitcher_username} scored {formatScore(latest.risk_score)}
-        {latest.outing_date ? ` on ${latest.outing_date}` : ""}
+        <Link to={`/alerts/${latest.id}`} className="high-risk-link">
+          High-risk alert: {latest.pitcher_username} scored {formatScore(latest.risk_score)}
+          {latest.outing_date ? ` on ${latest.outing_date}` : ""}
+        </Link>
         {extra}
       </div>
     );
@@ -55,8 +58,10 @@ export default function HighRiskAlerts({ compact = false }) {
       <ul>
         {alerts.map((alert) => (
           <li key={alert.id} className="high-risk-banner">
-            High-risk alert: {alert.pitcher_username} scored {formatScore(alert.risk_score)}
-            {alert.outing_date ? ` on ${alert.outing_date}` : ""}
+            <Link to={`/alerts/${alert.id}`} className="high-risk-link">
+              High-risk alert: {alert.pitcher_username} scored {formatScore(alert.risk_score)}
+              {alert.outing_date ? ` on ${alert.outing_date}` : ""}
+            </Link>
           </li>
         ))}
       </ul>

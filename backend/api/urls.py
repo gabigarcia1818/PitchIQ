@@ -9,6 +9,7 @@ from .views import (
     MeView,
     PitcherOutingViewSet,
     PitcherDailyCheckInViewSet,
+    StaffPitcherListView,
     HighRiskAlertViewSet,
     PitcherViewSet,
 )
@@ -31,4 +32,5 @@ urlpatterns = [
     path("auth/refresh/", TokenRefreshView.as_view()),
     path("auth/me/", MeView.as_view()),
     path("", include(router.urls)),
+    path("staff/pitchers/", StaffPitcherListView.as_view()),
 ]

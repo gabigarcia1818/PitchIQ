@@ -2,18 +2,27 @@ from django.utils import timezone
 from django.db import transaction, IntegrityError
 from django.db.models import OuterRef, Subquery
 from .risk_scoring import recalculate_risk
+from .access import pitchers_for
 
 from rest_framework import viewsets, generics
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-
-from .models import HighRiskAlert, PitcherOuting, PitcherDailyCheckIn, OutingType, PitcherRiskAssessment, Role, User
-from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer, HighRiskAlertSerializer, PitcherSummarySerializer
+from .models import PitcherOuting, PitcherDailyCheckIn, Role, HighRiskAlert, OutingType, PitcherRiskAssessment, User
 from .permissions import IsStaffRole, IsPitcher
+from .serializers import (
+    PitcherOutingSerializer,
+    PitcherDailyCheckInSerializer,
+    MeSerializer,
+    RegisterSerializer,
+    RoleTokenSerializer,
+    HighRiskAlertSerializer,
+    PitcherSummarySerializer
+)
+
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
@@ -29,12 +38,35 @@ class LoginView(TokenObtainPairView):
 
 class MeView(generics.RetrieveAPIView):
     serializer_class = MeSerializer
+    permission_classes = [IsAuthenticated]
+
 
     def get_object(self):
         return self.request.user
 
+class StaffPitcherListView(generics.ListAPIView):
+    permission_classes = [IsStaffRole]
+
+    def get_queryset(self):
+        return pitchers_for(self.request.user).order_by("username")
+
+    def list(self, request, *args, **kwargs):
+        pitchers = self.get_queryset()
+        return Response([
+            {
+                "id": pitcher.id,
+                "name": pitcher.username,
+            }
+            for pitcher in pitchers
+        ])
+
 class PitcherOutingViewSet(viewsets.ModelViewSet):
-    queryset = PitcherOuting.objects.select_related("pitcher")
+    def get_queryset(self):
+        return PitcherOuting.objects.select_related(
+            "pitcher"
+        ).filter(
+            pitcher__in=pitchers_for(self.request.user)
+        )
     serializer_class = PitcherOutingSerializer
     permission_classes = [IsStaffRole]
     filterset_fields = ["pitcher", "outing_type", "date"]
@@ -58,8 +90,18 @@ class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
     serializer_class = PitcherDailyCheckInSerializer
     permission_classes = [IsPitcher]
 
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
     def get_queryset(self):
         return PitcherDailyCheckIn.objects.filter(pitcher=self.request.user)
+
+    def get_permissions(self):
+        permissions = super().get_permissions()
+
+        if self.action == "create":
+            permissions.append(IsPitcher())
+
+        return permissions
 
     def perform_create(self, serializer):
         pitcher = self.request.user
@@ -98,11 +140,14 @@ class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
 class HighRiskAlertViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = HighRiskAlertSerializer
     permission_classes = [IsStaffRole]
-    queryset = HighRiskAlert.objects.select_related(
-        "pitcher",
-        "risk_assessment",
-        "risk_assessment__outing",
-    )
+    def get_queryset(self):
+        return HighRiskAlert.objects.select_related(
+            "pitcher",
+            "risk_assessment",
+            "risk_assessment__outing",
+        ).filter(
+            pitcher__in=pitchers_for(self.request.user)
+        )
 
 class PitcherViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PitcherSummarySerializer
@@ -113,7 +158,7 @@ class PitcherViewSet(viewsets.ReadOnlyModelViewSet):
             outing__pitcher=OuterRef("pk"),
         ).order_by("-outing__date", "-outing__created_at")
         return (
-            User.objects.filter(role=Role.PITCHER)
+            pitchers_for(self.request.user)
             .select_related("team")
             .annotate(
                 latest_risk_score=Subquery(latest.values("probability")[:1]),

@@ -108,17 +108,25 @@ class FakeRiskModel:
 
 class HighRiskAlertApiTests(APITestCase):
     def setUp(self):
+        from api.models import Team
+
+        self.team = Team.objects.create(name="Test Team")
+
         self.manager = User.objects.create_user(
             username="alert_manager",
             password="test-password",
             role=Role.MANAGER,
+            team=self.team,
         )
+
         self.pitcher = User.objects.create_user(
             username="alert_pitcher_api",
             password="test-password",
             role=Role.PITCHER,
             throws_left=True,
+            team=self.team,
         )
+
         self.client.force_authenticate(user=self.manager)
 
     def _bundle(self, probability):
