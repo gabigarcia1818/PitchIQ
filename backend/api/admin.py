@@ -26,17 +26,19 @@ class UserAdmin(DjangoUserAdmin):
 class PitcherOutingAdmin(admin.ModelAdmin):
     list_display = (
         "pitcher",
+        "opponent",
         "outing_type",
         "date",
+        "innings",
         "pitch_count",
         "avg_velocity",
+        "avg_fastball_velo",
         "rest_days",
         "notes",
     )
     list_filter = ("outing_type", "date", "pitcher__team")
     search_fields = ("pitcher__username",)
     date_hierarchy = "date"
-
 
 @admin.register(PitcherDailyCheckIn)
 class PitcherDailyCheckInAdmin(admin.ModelAdmin):

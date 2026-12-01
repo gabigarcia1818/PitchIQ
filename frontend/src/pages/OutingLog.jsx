@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import NavBar from "../components/NavBar";
 import api from "../api/client";
+import { useSearchParams } from "react-router-dom";
 
-const SESSION_TYPES = ["Bullpen", "Game", "Scrimmage", "Live BP", "Long toss"];
+const SESSION_TYPES = ["Bullpen", "Game", "Scrimmage", "Live BP", "Long toss", "Training"];
 
 const css = `
 .ol { --navy:#0b1730; --blue:#2447c4; --blue-soft:#eef2ff; --red:#d93a3a; --green:#1f6b45;
@@ -55,7 +56,7 @@ const css = `
 .ol-field { position: relative; }
 .ol-field input, .ol-field select { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; font: 14px Inter, sans-serif; color: var(--ink); background: #fff; appearance: none; }
 .ol-field select { padding-right: 38px; cursor: pointer; }
-.ol-field select:disabled { background: #f6f7f9; cursor: not-allowed; color: #9aa3b5; }
+.ol-field input:disabled, .ol-field select:disabled { background: #f6f7f9; cursor: not-allowed; color: #9aa3b5; }
 .ol-field .chev { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink); pointer-events: none; }
 .ol-field input:focus, .ol-field select:focus, .ol-notes textarea:focus, .ol-metric input:focus { outline: 2px solid rgba(36,71,196,.35); border-color: var(--blue); }
 
@@ -63,6 +64,12 @@ const css = `
 .ol-metric input { width: 100%; height: 57px; border: 1px solid var(--line); border-radius: 8px; padding: 0 70px 0 16px; font: 14px Inter, sans-serif; color: var(--ink); background: #fff; }
 .ol-metric .unit { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 10px; letter-spacing: .08em; color: var(--muted); pointer-events: none; }
 .ol-metric.invalid input { border-color: var(--red); }
+.ol-metric input:disabled,
+.ol-notes textarea:disabled {
+  background: #f6f7f9;
+  color: #9aa3b5;
+  cursor: not-allowed;
+}
 
 .ol-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 @media (max-width: 720px) { .ol-options { grid-template-columns: repeat(2, 1fr); } }
@@ -164,18 +171,34 @@ const parseKey = (key) => {
   return new Date(y, m - 1, d);
 };
 
-// Last 7 calendar days ending today, with pitch totals from outings
-function lastSevenDays(outings) {
-  const now = new Date();
+// Last 7 calendar days ending on the reference date
+function lastSevenDays(outings, referenceDate = new Date()) {
+  const now = new Date(referenceDate);
   const days = [];
+
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const d = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - i
+    );
+
     const key = toKey(d);
+
     const pitches = outings
       .filter((o) => o.date === key)
-      .reduce((sum, o) => sum + (Number(o.pitches) || 0), 0);
-    days.push({ label: DAY_LETTERS[d.getDay()], pitches, today: i === 0 });
+      .reduce(
+        (sum, o) => sum + (Number(o.pitch_count ?? o.pitches) || 0),
+        0
+      );
+
+    days.push({
+      label: DAY_LETTERS[d.getDay()],
+      pitches,
+      today: i === 0,
+    });
   }
+
   return days;
 }
 
@@ -195,8 +218,11 @@ const isValidInnings = (v) => v === "" || /^\d{1,2}(\.[0-2])?$/.test(v);
 
 // outings: list of previously logged outings, e.g.
 // { date: "2026-10-30", type: "Bullpen", pitches: 35, ip: "1.0", topMph: 87}
-export default function OutingLog({ outings = [] }) {
+export default function OutingLog() {
+  const [searchParams] = useSearchParams();
+  const selectedOutingId = searchParams.get("outingId");
   const [pitchers, setPitchers] = useState([]);
+  const [outings, setOutings] = useState([]);
   const [date, setDate] = useState("");
   const [sessionType, setSessionType] = useState("");
   const showGameFields =
@@ -209,10 +235,13 @@ export default function OutingLog({ outings = [] }) {
   const [restDays, setRestDays] = useState("");
   const [notes, setNotes] = useState("");
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(true);
+  const [outingId, setOutingId] = useState(null);
   const [pitcherId, setPitcherId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Load pitchers
   useEffect(() => {
     const fetchPitchers = async () => {
       try {
@@ -227,9 +256,78 @@ export default function OutingLog({ outings = [] }) {
     void fetchPitchers();
   }, []);
 
+  // Load saved outings for the sidebar
+  useEffect(() => {
+    const fetchOutings = async () => {
+      try {
+        const response = await api.get("/outings/");
+        const data = response.data;
+
+        setOutings(
+          Array.isArray(data) ? data : data.results ?? []
+        );
+      } catch (err) {
+        console.error("Unable to load outing history:", err);
+      }
+    };
+
+    void fetchOutings();
+  }, []);
+
+
+  // Load an existing outing when editing from Session History
+  useEffect(() => {
+    if (!selectedOutingId) return;
+
+    const fetchOuting = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await api.get(`/outings/${selectedOutingId}/`);
+        const outing = response.data;
+
+        setOutingId(outing.id);
+        setPitcherId(String(outing.pitcher));
+        setDate(outing.date || "");
+
+        const type = outing.outing_type || "";
+        const typeMap = {
+          live_bp: "Live BP",
+          long_toss: "Long toss",
+        };
+
+        setSessionType(
+          typeMap[type] || type.charAt(0).toUpperCase() + type.slice(1)
+        );
+
+        setOpponent(outing.opponent || "");
+        setPitches(outing.pitch_count != null ? String(outing.pitch_count) : "");
+        setInnings(outing.innings != null ? String(outing.innings) : "");
+        setVelocity(outing.avg_velocity != null ? String(outing.avg_velocity) : "");
+        setFastballVelocity(
+          outing.avg_fastball_velo != null
+            ? String(outing.avg_fastball_velo)
+            : ""
+        );
+        setRestDays(outing.rest_days != null ? String(outing.rest_days) : "");
+        setNotes(outing.notes || "");
+
+        setSaved(true);
+        setEditing(true);
+      } catch (err) {
+        console.error("Unable to load outing:", err);
+        setError("Unable to load this outing. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchOuting();
+  }, [selectedOutingId]);
+
   const touch = (setter) => (v) => {
     setter(v);
-    setSaved(false);
   };
   const digits = (setter) => (e) => touch(setter)(e.target.value.replace(/\D/g, ""));
 
@@ -251,15 +349,17 @@ export default function OutingLog({ outings = [] }) {
     (!showGameFields || inningsValid)
   );
   // Include the outing being entered in the 7-day view once it has a date and pitch count
-  const draft = date && Number(pitches) > 0 ? [{ date, pitches: Number(pitches) }] : [];
-  const week = lastSevenDays([...outings, ...draft]);
+
+  const week = lastSevenDays(outings, new Date());
   const weekTotal = week.reduce((sum, d) => sum + d.pitches, 0);
   const maxPitches = Math.max(...week.map((d) => d.pitches), 1);
-  const lastOuting = [...outings].sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
-
-
+  const lastOuting = [...outings].sort(
+  (a, b) => b.date.localeCompare(a.date)
+  )[0] ?? null;
 
   const handleSave = async () => {
+    if (!canSave || loading) return;
+
     setLoading(true);
     setError("");
 
@@ -277,10 +377,22 @@ export default function OutingLog({ outings = [] }) {
     };
 
     try {
-      const response = await api.post("/outings/", payload);
+      let response;
+
+      if (outingId) {
+        // Update the existing outing
+        response = await api.patch(`/outings/${outingId}/`, payload);
+      } else {
+        // Create a new outing
+        response = await api.post("/outings/", payload);
+        setOutingId(response.data.id);
+      }
 
       console.log("Outing saved:", response.data);
+
       setSaved(true);
+      setEditing(false);
+
     } catch (err) {
       const data = err.response?.data;
 
@@ -305,6 +417,7 @@ export default function OutingLog({ outings = [] }) {
       setLoading(false);
     }
   };
+
 
 
   return (
@@ -336,7 +449,7 @@ export default function OutingLog({ outings = [] }) {
                       required
                       value={pitcherId}
                       onChange={(e) => touch(setPitcherId)(e.target.value)}
-                      disabled={pitchers.length === 0}
+                      disabled={!editing || pitchers.length === 0}
                   >
                     <option value="" disabled>
                       {pitchers.length === 0 ? "No pitchers available yet" : "Select pitcher"}
@@ -354,35 +467,61 @@ export default function OutingLog({ outings = [] }) {
               <span className="ol-step mono">02</span>
               <div className="ol-row3">
                 <div>
-                  <label className="ol-label" htmlFor="session-date">Session date</label>
+                  <label className="ol-label" htmlFor="session-date">
+                    Session date
+                  </label>
                   <div className="ol-field">
-                    <input id="session-date" type="date" value={date} onChange={(e) => touch(setDate)(e.target.value)}/>
+                    <input
+                      id="session-date"
+                      type="date"
+                      value={date}
+                      onChange={(e) => touch(setDate)(e.target.value)}
+                      disabled={!editing}
+                    />
                   </div>
                 </div>
+
                 <div>
-                  <label className="ol-label" htmlFor="session-type">Session type</label>
+                  <label className="ol-label" htmlFor="session-type">
+                    Session type
+                  </label>
                   <div className="ol-field">
-                    <select id="session-type" required value={sessionType}
-                            onChange={(e) => touch(setSessionType)(e.target.value)}>
+                    <select
+                      id="session-type"
+                      required
+                      value={sessionType}
+                      onChange={(e) => touch(setSessionType)(e.target.value)}
+                      disabled={!editing}
+                    >
                       <option value="" disabled>Select session type</option>
                       {SESSION_TYPES.map((t) => (
-                          <option key={t}>{t}</option>
+                        <option key={t}>{t}</option>
                       ))}
                     </select>
                     <span className="chev">{Icon.chevron}</span>
                   </div>
                 </div>
+
                 {showGameFields && (
-                    <div>
-                      <label className="ol-label" htmlFor="opponent">Team / opponent</label>
-                      <div className="ol-field">
-                        <input id="opponent" type="text" placeholder="e.g. vs. Westside Hawks" value={opponent}
-                               onChange={(e) => touch(setOpponent)(e.target.value)}/>
-                      </div>
+                  <div>
+                    <label className="ol-label" htmlFor="opponent">
+                      Team / opponent
+                    </label>
+                    <div className="ol-field">
+                      <input
+                        id="opponent"
+                        type="text"
+                        placeholder="e.g. vs. Westside Hawks"
+                        value={opponent}
+                        onChange={(e) => touch(setOpponent)(e.target.value)}
+                        disabled={!editing}
+                      />
                     </div>
+                  </div>
                 )}
               </div>
             </div>
+
 
             <div className="ol-section">
               <span className="ol-step mono">03</span>
@@ -397,6 +536,7 @@ export default function OutingLog({ outings = [] }) {
                         value={pitches}
                         onChange={digits(setPitches)}
                         aria-invalid={pitches !== "" && !pitchesValid}
+                        disabled={!editing}
                     />
                     <span className="unit mono">PITCHES</span>
                   </div>
@@ -410,6 +550,7 @@ export default function OutingLog({ outings = [] }) {
                   )}
                 </div>
                 {showGameFields && (
+
                     <div>
                       <label className="ol-label" htmlFor="innings">Innings pitched</label>
                       <div className={`ol-metric${inningsValid ? "" : " invalid"}`}>
@@ -420,6 +561,7 @@ export default function OutingLog({ outings = [] }) {
                             value={innings}
                             onChange={(e) => touch(setInnings)(e.target.value.replace(/[^\d.]/g, ""))}
                             aria-invalid={!inningsValid}
+                            disabled={!editing}
                         />
                         <span className="unit mono">IP</span>
                       </div>
@@ -436,15 +578,21 @@ export default function OutingLog({ outings = [] }) {
                 <div>
                   <label className="ol-label" htmlFor="velocity">Average velocity</label>
                   <div className="ol-metric">
-                    <input id="velocity" inputMode="numeric" placeholder="0" value={velocity}
-                           onChange={digits(setVelocity)}/>
+                    <input
+                        id="velocity"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={velocity}
+                        onChange={digits(setVelocity)}
+                        disabled={!editing}
+                    />
                     <span className="unit mono">MPH</span>
                   </div>
                   <div className="ol-help">Average pitch velocity from this session</div>
                 </div>
 
                 <div>
-                  <label className="ol-label" htmlFor="fastball-velocity">
+                <label className="ol-label" htmlFor="fastball-velocity">
                     Average fastball velocity
                   </label>
                   <div className="ol-metric">
@@ -454,6 +602,7 @@ export default function OutingLog({ outings = [] }) {
                         placeholder="0"
                         value={fastballVelocity}
                         onChange={digits(setFastballVelocity)}
+                        disabled={!editing}
                     />
                     <span className="unit mono">MPH</span>
                   </div>
@@ -481,6 +630,7 @@ export default function OutingLog({ outings = [] }) {
                       placeholder="Enter days"
                       value={restDays}
                       onChange={(e) => touch(setRestDays)(e.target.value)}
+                      disabled={!editing}
                   />
                   <span className="unit mono">DAYS</span>
                 </div>
@@ -508,19 +658,35 @@ export default function OutingLog({ outings = [] }) {
                     maxLength={500}
                     onChange={(e) => touch(setNotes)(e.target.value)}
                     aria-label="Additional notes"
+                    disabled={!editing}
                 />
                 <span className="ol-count mono">{notes.length} / 500</span>
               </div>
             </div>
 
             <div className="ol-foot">
-              <button
+              {!editing ? (
+                <button
+                  className="ol-save"
+                  onClick={() => setEditing(true)}
+                >
+                  Edit outing
+                </button>
+              ) : (
+                <button
                   className="ol-save"
                   onClick={handleSave}
                   disabled={!canSave || loading}
-              >
-                {Icon.check} {loading ? "Saving..." : "Save outing"}
-              </button>
+                >
+                  {Icon.check}
+                  {" "}
+                  {loading
+                    ? "Saving..."
+                    : outingId
+                      ? "Save Changes"
+                      : "Save outing"}
+                </button>
+              )}
               {error && <div className="ol-help" style={{ color: "var(--red)" }}>{error}</div>}
               {!canSave && (
                 <div className="ol-help" style={{ marginTop: 12 }}>
@@ -539,18 +705,20 @@ export default function OutingLog({ outings = [] }) {
               {lastOuting ? (
                   <>
                     <div className="ol-meta">
-                      {formatDate(lastOuting.date)} · {lastOuting.type} · {daysAgo(lastOuting.date)}
+                      {formatDate(lastOuting.date)} · {lastOuting.outing_type || lastOuting.type} · {daysAgo(lastOuting.date)}
                     </div>
                     <div className="ol-stats">
-                    <div className="ol-stat"><div className="v mono">{lastOuting.pitches ?? "-"}</div><div className="k mono">PITCHES</div></div>
-                    <div className="ol-stat"><div className="v mono">{lastOuting.ip ?? "-"}</div><div className="k mono">IP</div></div>
-                    <div className="ol-stat"><div className="v mono">{lastOuting.topMph ?? "-"}</div><div className="k mono">TOP MPH</div></div>
+                    <div className="ol-stat"><div className="v mono">{lastOuting.pitch_count ?? lastOuting.pitches ?? "-"}</div><div className="k mono">PITCHES</div></div>
+                    <div className="ol-stat"><div className="v mono">{lastOuting.innings ?? lastOuting.ip ?? "-"}</div><div className="k mono">IP</div></div>
+                    <div className="ol-stat"><div className="v mono">{lastOuting.avg_velocity ?? "-"}</div><div className="k mono">AVG MPH</div></div>
                   </div>
                 </>
               ) : (
                 <p className="ol-empty">No outings logged yet.</p>
               )}
             </div>
+
+
 
             <div className="ol-card ol-side-card">
               <div className="ol-side-head">
@@ -561,7 +729,7 @@ export default function OutingLog({ outings = [] }) {
                 <>
                   <div className="ol-total">
                     <span className="n mono">{weekTotal}</span>
-                    <span className="u">{draft.length > 0 ? "pitches including this session" : "pitches in the last 7 days"}</span>
+                    <span className="u">pitches in the last 7 days</span>
                   </div>
                   <div className="ol-bars">
                     {week.map((d, i) => (
