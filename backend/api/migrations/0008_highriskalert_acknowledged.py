@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('api', '0005_pitcherdailycheckin_notes'),
+        ('api', '0007_alter_pitcherouting_innings_and_more'),
     ]
 
     operations = [

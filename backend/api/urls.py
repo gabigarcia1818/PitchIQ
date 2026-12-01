@@ -9,7 +9,9 @@ from .views import (
     MeView,
     PitcherOutingViewSet,
     PitcherDailyCheckInViewSet,
+    StaffPitcherListView,
     HighRiskAlertViewSet,
+    PitcherViewSet,
 )
 
 
@@ -21,6 +23,7 @@ router.register(
     basename="daily-check-in"
 )
 router.register(r"high-risk-alerts", HighRiskAlertViewSet, basename="high-risk-alert")
+router.register(r"pitchers", PitcherViewSet, basename="pitcher")
 
 urlpatterns = [
     path("health/", health),
@@ -29,4 +32,5 @@ urlpatterns = [
     path("auth/refresh/", TokenRefreshView.as_view()),
     path("auth/me/", MeView.as_view()),
     path("", include(router.urls)),
+    path("staff/pitchers/", StaffPitcherListView.as_view()),
 ]

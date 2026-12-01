@@ -60,3 +60,8 @@
 .high-risk-alerts-error {
   color: #d33;
 }
+
+.high-risk-link {
+  color: inherit;
+  text-decoration: underline;
+}

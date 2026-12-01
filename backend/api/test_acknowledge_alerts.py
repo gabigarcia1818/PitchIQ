@@ -1,20 +1,30 @@
 from rest_framework.test import APITestCase
 
 from api.alerts import maybe_create_high_risk_alert
-from api.models import HighRiskAlert, Role, User
+from api.models import HighRiskAlert, Role, Team, User
 from api.test_high_risk_alerts import _make_assessment
 
 
 class AcknowledgeAlertTests(APITestCase):
     def setUp(self):
+        team = Team.objects.create(name="Ack Team")
         self.manager = User.objects.create_user(
-            username="ack_manager", password="test-password", role=Role.MANAGER
+            username="ack_manager",
+            password="test-password",
+            role=Role.MANAGER,
+            team=team,
         )
         self.other_manager = User.objects.create_user(
-            username="ack_manager_two", password="test-password", role=Role.MANAGER
+            username="ack_manager_two",
+            password="test-password",
+            role=Role.MANAGER,
+            team=team,
         )
         self.pitcher = User.objects.create_user(
-            username="ack_pitcher", password="test-password", role=Role.PITCHER
+            username="ack_pitcher",
+            password="test-password",
+            role=Role.PITCHER,
+            team=team,
         )
         _outing, assessment = _make_assessment(self.pitcher, "2026-11-20", "0.77")
         self.alert = maybe_create_high_risk_alert(assessment)
