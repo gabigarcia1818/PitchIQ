@@ -6,12 +6,11 @@ import api from "../api/client";
 const HIGH_RISK = 0.5;
 
 const css = `
-.pd { --navy:#0b1730; --blue:#2447c4; --red:#d93a3a; --green:#1f6b45;
-  --ink:#0b1730; --muted:#5b6578; --line:#e3e6ec; --bg:#f6f7f9;
+.pd { --blue:#2447c4; --red:#d93a3a; --ink:#0b1730; --muted:#5b6578; --line:#e3e6ec; --bg:#f6f7f9;
   font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--bg);
   min-height: 100vh; text-align: left; width: 100%; }
 .pd * { box-sizing: border-box; }
-.pd h1 { color: var(--ink); margin: 0; line-height: 1.1; }
+.pd h1 { color: var(--ink); margin: 0; font-size: 28px; line-height: 1.1; }
 .pd .display { font-family: "Barlow Condensed", "Oswald", Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; font-weight: 600; }
 .pd .mono { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; }
 
@@ -19,22 +18,15 @@ const css = `
 @media (max-width: 960px) { .pd-main { padding: 24px 20px 48px; } }
 .pd-back { display: inline-block; margin-bottom: 20px; font-size: 13px; font-weight: 500; color: var(--blue); text-decoration: none; }
 .pd-back:hover { text-decoration: underline; }
-.pd-eyebrow { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .18em; font-weight: 600; color: var(--muted); margin-bottom: 24px; }
-.pd-eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--red); }
 
-.pd-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
-.pd-card-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 26px; border-bottom: 1px solid var(--line); }
-.pd-card-head h1 { font-size: 28px; }
+.pd-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.pd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 22px 26px; border-bottom: 1px solid var(--line); }
 .pd-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.pd-current { text-align: right; font-size: 12px; color: var(--muted); }
+.pd-current b { display: block; font-size: 22px; color: var(--ink); }
+.pd-current b.high { color: var(--red); }
 
-.pd-risk { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .1em; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #f1f3f7; color: var(--muted); white-space: nowrap; }
-.pd-risk::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #9aa3b5; }
-.pd-risk.high { background: #fdeeee; color: var(--red); }
-.pd-risk.high::before { background: var(--red); }
-.pd-risk.normal { background: #e6f4ec; color: var(--green); }
-.pd-risk.normal::before { background: var(--green); }
-
-.pd-chart { padding: 20px 26px 12px; }
+.pd-chart { padding: 20px 26px 16px; }
 .pd-chart svg { width: 100%; height: auto; display: block; }
 .pd-chart .axis { stroke: var(--line); }
 .pd-chart .threshold { stroke: var(--red); stroke-dasharray: 4 4; }
@@ -42,8 +34,9 @@ const css = `
 .pd-chart .dot { fill: var(--blue); }
 .pd-chart .dot.high { fill: var(--red); }
 .pd-chart text { font-size: 11px; fill: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; }
+.pd-chart p { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 
-.pd-note { padding: 18px 26px; font-size: 13px; color: var(--muted); }
+.pd-note { padding: 18px 26px; font-size: 13px; color: var(--muted); margin: 0; }
 .pd-error { color: var(--red); }
 `;
 
@@ -119,8 +112,6 @@ export default function PitcherDetail() {
     };
   }, [pitcherId]);
 
-  const level = pitcher?.risk_level;
-
   return (
     <>
       <NavBar active="dashboard" />
@@ -128,7 +119,6 @@ export default function PitcherDetail() {
         <style>{css}</style>
         <main className="pd-main">
           <Link to="/dashboard" className="pd-back">&larr; Back to dashboard</Link>
-          <div className="pd-eyebrow">PITCHER DETAIL</div>
 
           {status === "loading" && <p className="pd-note">Loading...</p>}
           {status === "error" && (
@@ -136,47 +126,32 @@ export default function PitcherDetail() {
           )}
 
           {status === "ready" && (
-            <>
-              <div className="pd-card">
-                <div className="pd-card-head">
-                  <div>
-                    <h1 className="display">{displayName(pitcher)}</h1>
-                    <div className="pd-sub">
-                      #{pitcher.id} {pitcher.username}
-                      {pitcher.team_name ? `, ${pitcher.team_name}` : ""}
-                    </div>
+            <div className="pd-card">
+              <div className="pd-head">
+                <div>
+                  <h1 className="display">{displayName(pitcher)}</h1>
+                  <div className="pd-sub">
+                    #{pitcher.id} {pitcher.username}
+                    {pitcher.team_name ? `, ${pitcher.team_name}` : ""}
                   </div>
-                  {level ? (
-                    <span className={`pd-risk mono ${level}`}>
-                      CURRENT RISK {Number(pitcher.latest_risk_score).toFixed(2)}
-                    </span>
-                  ) : (
-                    <span className="pd-risk mono">NO SCORE YET</span>
-                  )}
                 </div>
-                {pitcher.latest_risk_date && (
-                  <p className="pd-note">Last scored game outing on {pitcher.latest_risk_date}.</p>
-                )}
+                <div className="pd-current">
+                  Current risk
+                  <b className={`mono${pitcher.risk_level === "high" ? " high" : ""}`}>
+                    {pitcher.risk_level ? Number(pitcher.latest_risk_score).toFixed(2) : "-"}
+                  </b>
+                </div>
               </div>
 
-              <div className="pd-card">
-                <div className="pd-card-head">
-                  <div>
-                    <h1 className="display">Risk trend</h1>
-                    <div className="pd-sub">
-                      Risk score per scored game outing. Dashed line is the high-risk threshold ({HIGH_RISK.toFixed(2)}).
-                    </div>
-                  </div>
+              {points.length === 0 ? (
+                <p className="pd-note">No scored game outings yet.</p>
+              ) : (
+                <div className="pd-chart">
+                  <RiskTrendChart points={points} />
+                  <p>Risk score by game. Dashed line is the {HIGH_RISK.toFixed(2)} alert threshold.</p>
                 </div>
-                {points.length === 0 ? (
-                  <p className="pd-note">No scored outings for this pitcher yet.</p>
-                ) : (
-                  <div className="pd-chart">
-                    <RiskTrendChart points={points} />
-                  </div>
-                )}
-              </div>
-            </>
+              )}
+            </div>
           )}
         </main>
       </div>
