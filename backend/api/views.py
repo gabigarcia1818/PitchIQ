@@ -70,9 +70,6 @@ class PitcherOutingViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         self._save_and_update_risk(serializer)
 
-    def perform_create(self, serializer):
-        serializer.save()
-
 class PitcherDailyCheckInViewSet(viewsets.ModelViewSet):
     serializer_class = PitcherDailyCheckInSerializer
     permission_classes = [IsPitcher]

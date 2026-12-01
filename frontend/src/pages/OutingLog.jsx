@@ -2,14 +2,6 @@ import { useState, useEffect } from "react";
 import NavBar from "../components/NavBar";
 import api from "../api/client";
 
-const LEVELS = [
-  { value: "0", label: "None", hint: "Feeling fresh" },
-  { value: "1-2", label: "Mild", hint: "A little tight" },
-  { value: "3-4", label: "Moderate", hint: "Noticeably sore" },
-  { value: "5-6", label: "High", hint: "Limits movement" },
-  { value: "7-10", label: "Severe", hint: "Pain at rest" },
-];
-
 const SESSION_TYPES = ["Bullpen", "Game", "Scrimmage", "Live BP", "Long toss"];
 
 const css = `
@@ -224,7 +216,7 @@ export default function OutingLog({ outings = [] }) {
   useEffect(() => {
     const fetchPitchers = async () => {
       try {
-        const response = await api.get("/staff/pitchers/");
+        const response = await api.get("/api/pitchers/");
         setPitchers(response.data);
       } catch (err) {
         console.error("Unable to load pitchers:", err);

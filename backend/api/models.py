@@ -15,6 +15,7 @@ class OutingType(models.TextChoices):
     SCRIMMAGE = "scrimmage", "Scrimmage"
     LIVE_BP = "live_bp", "Live BP"
     LONG_TOSS = "long_toss", "Long Toss"
+    TRAINING = "training", "Training"
 
 
 class Team(models.Model):
@@ -92,7 +93,6 @@ class PitcherOuting(models.Model):
         validators=[MinValueValidator(1)]
     )
     avg_velocity = models.DecimalField(max_digits=5, decimal_places=2)
-    avg_fastball_velocity = models.FloatField()
     rest_days = models.PositiveIntegerField(
         help_text="Days of rest before this outing.",
     )
