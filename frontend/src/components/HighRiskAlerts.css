@@ -10,6 +10,32 @@
   text-align: left;
 }
 
+.high-risk-banner.acknowledged {
+  border-color: #c9ced8;
+  background: #f4f5f7;
+  color: #5b6578;
+}
+
+.high-risk-ack {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.high-risk-ack-btn {
+  display: block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border: 1px solid #c44;
+  border-radius: 4px;
+  background: #fff;
+  color: #8a1f1f;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .high-risk-alerts {
   margin: 16px auto;
   max-width: 640px;

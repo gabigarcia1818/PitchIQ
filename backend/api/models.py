@@ -177,6 +177,14 @@ class HighRiskAlert(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(1)],
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="acknowledged_alerts",
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -184,6 +192,10 @@ class HighRiskAlert(models.Model):
             models.Index(fields=["-created_at"]),
             models.Index(fields=["pitcher", "-created_at"]),
         ]
+
+    @property
+    def acknowledged(self) -> bool:
+        return self.acknowledged_at is not None
 
     def __str__(self) -> str:
         return f"{self.pitcher.username} high-risk alert {self.risk_score}"
