@@ -1,5 +1,6 @@
 from django.utils import timezone
 from django.db import transaction, IntegrityError
+from django.db.models import OuterRef, Subquery
 from .risk_scoring import recalculate_risk
 
 from rest_framework import viewsets, generics
@@ -9,8 +10,9 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import HighRiskAlert, PitcherDailyCheckIn, PitcherOuting, OutingType, User, Role, PitcherRiskAssessment
-from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer, HighRiskAlertSerializer
+
+from .models import HighRiskAlert, PitcherOuting, PitcherDailyCheckIn, OutingType, PitcherRiskAssessment, Role, User
+from .serializers import PitcherOutingSerializer, PitcherDailyCheckInSerializer, MeSerializer, RegisterSerializer, RoleTokenSerializer, HighRiskAlertSerializer, PitcherSummarySerializer
 from .permissions import IsStaffRole, IsPitcher
 
 @api_view(["GET"])
@@ -120,3 +122,21 @@ class HighRiskAlertViewSet(viewsets.ReadOnlyModelViewSet):
         "risk_assessment",
         "risk_assessment__outing",
     )
+
+class PitcherViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = PitcherSummarySerializer
+    permission_classes = [IsStaffRole]
+
+    def get_queryset(self):
+        latest = PitcherRiskAssessment.objects.filter(
+            outing__pitcher=OuterRef("pk"),
+        ).order_by("-outing__date", "-outing__created_at")
+        return (
+            User.objects.filter(role=Role.PITCHER)
+            .select_related("team")
+            .annotate(
+                latest_risk_score=Subquery(latest.values("probability")[:1]),
+                latest_risk_date=Subquery(latest.values("outing__date")[:1]),
+            )
+            .order_by("username")
+        )
