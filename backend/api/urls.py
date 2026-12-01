@@ -10,6 +10,7 @@ from .views import (
     PitcherOutingViewSet,
     PitcherDailyCheckInViewSet,
     HighRiskAlertViewSet,
+    PitcherViewSet,
 )
 
 
@@ -21,6 +22,7 @@ router.register(
     basename="daily-check-in"
 )
 router.register(r"high-risk-alerts", HighRiskAlertViewSet, basename="high-risk-alert")
+router.register(r"pitchers", PitcherViewSet, basename="pitcher")
 
 urlpatterns = [
     path("health/", health),

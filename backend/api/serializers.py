@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import User
 from .models import HighRiskAlert, PitcherRiskAssessment
+from .alerts import is_high_risk
 
 ## For registering or creating a new user
 class RegisterSerializer(serializers.ModelSerializer):
@@ -109,3 +110,29 @@ class HighRiskAlertSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+class PitcherSummarySerializer(serializers.ModelSerializer):
+    team_name = serializers.CharField(source="team.name", read_only=True, default=None)
+    latest_risk_score = serializers.DecimalField(max_digits=7, decimal_places=6, read_only=True)
+    latest_risk_date = serializers.DateField(read_only=True)
+    risk_level = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "team",
+            "team_name",
+            "latest_risk_score",
+            "latest_risk_date",
+            "risk_level",
+        ]
+        read_only_fields = fields
+
+    def get_risk_level(self, obj):
+        if obj.latest_risk_score is None:
+            return None
+        return "high" if is_high_risk(obj.latest_risk_score) else "normal"
