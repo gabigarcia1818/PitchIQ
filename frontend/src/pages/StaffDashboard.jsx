@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import HighRiskAlerts from "../components/HighRiskAlerts";
 import api from "../api/client";
@@ -28,6 +29,8 @@ const css = `
 .sd-table td { padding: 14px 26px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .sd-table tr:last-child td { border-bottom: 0; }
 .sd-name { font-weight: 600; }
+.sd-name a { color: var(--ink); text-decoration: none; }
+.sd-name a:hover { color: var(--blue); text-decoration: underline; }
 .sd-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 
 .sd-risk { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .1em; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #f1f3f7; color: var(--muted); white-space: nowrap; }
@@ -124,7 +127,7 @@ export default function StaffDashboard() {
                   {pitchers.map((p) => (
                     <tr key={p.id}>
                       <td className="sd-name">
-                        {displayName(p)}
+                        <Link to={`/pitchers/${p.id}`}>{displayName(p)}</Link>
                         <small>#{p.id} {p.username}</small>
                       </td>
                       <td>{p.team_name ?? "-"}</td>

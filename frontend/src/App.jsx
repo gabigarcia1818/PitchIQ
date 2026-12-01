@@ -6,6 +6,7 @@ import HealthStatus from "./components/HealthStatus";
 import NavBar from "./components/NavBar";
 import PitcherCheckIn from "./pages/PitcherCheckIn";
 import Dashboard from "./pages/StaffDashboard";
+import PitcherDetail from "./pages/PitcherDetail";
 import HighRiskAlerts from "./components/HighRiskAlerts";
 
 function RequireRole({ roles, children }) {
@@ -72,6 +73,7 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
+      <Route path="/pitchers/:pitcherId" element={<RequireRole roles={["manager", "admin"]}><PitcherDetail /></RequireRole>} />
     </Routes>
   </>
   );
