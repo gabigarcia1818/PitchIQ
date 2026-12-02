@@ -57,8 +57,23 @@ export function AuthProvider({children}) {
     };
 
     // Function to register a new user and log them in
-    const register = async (username, email, password, role = "pitcher") => {
-        await api.post("/auth/register/", { username, email, password, role });
+    const register = async (
+        username,
+        email,
+        password,
+        role = "pitcher",
+        teamName = "",
+        teamId = null
+    ) => {
+        await api.post("/auth/register/", {
+            username,
+            email,
+            password,
+            role,
+            ...(role === "manager" && { team_name: teamName }),
+            ...(role === "pitcher" && { team: teamId }),
+        });
+
         return login(username, password);
     };
 
