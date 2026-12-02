@@ -364,7 +364,6 @@ export default function PitcherCheckIn() {
             <div className="pc-card pc-side-card">
               <div className="pc-side-head">
                 <h2 className="display">Last Outing</h2>
-                {lastOuting && <a className="pc-link" href="#history">History {Icon.arrow}</a>}
               </div>
               {outingsLoading ? (
                   <p className="pc-empty">Loading outing history...</p>
