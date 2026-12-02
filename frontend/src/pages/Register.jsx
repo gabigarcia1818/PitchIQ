@@ -4,10 +4,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { errorMessage } from "../api/client";
 import "../styles/register.css";
+// Sign up page for users -- Register as a pitcher or manager (admins are still assigned by an admin)
 
 export default function Register() {
-  const { register } = useAuth();
-  const navigate = useNavigate();
+    const { register } = useAuth();
+    const navigate = useNavigate();
+    const [form, setForm] = useState({ username: "", email: "", password: "", role: "" });
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     username: "",
@@ -28,12 +32,7 @@ export default function Register() {
     setSubmitting(true);
 
     try {
-      const user = await register(
-        form.username,
-        form.email,
-        form.password,
-        form.role
-      );
+      const user = await register(form.username, form.email, form.password, form.role);
       navigate(user.role === "pitcher" ? "/check-in" : "/dashboard");
     } catch (err) {
       setError(errorMessage(err));
