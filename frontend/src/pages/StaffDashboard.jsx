@@ -102,7 +102,7 @@ export default function StaffDashboard() {
                 ].map(({ value, label }) =>
                   riskFilter === value ? (
                     <span className="sd-filter-chip" key={value}>
-                      <button type="button" aria-label={'Clear ${label} risk filter'} onClick={() => setRiskFilter("all")}>
+                      <button type="button" aria-label={`Clear ${label} risk filter`} onClick={() => setRiskFilter("all")}>
                         {label}
                       </button>
                     </span>
@@ -121,7 +121,7 @@ export default function StaffDashboard() {
               <p className="sd-note">No pitchers found.</p>
             )}
 
-            {status === "ready" && pitchers.length > 0 && (
+            {status === "ready" && filteredPitchers.length > 0 && (
               <table>
                 <thead>
                   <tr>
