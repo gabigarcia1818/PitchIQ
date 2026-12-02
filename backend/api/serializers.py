@@ -113,6 +113,10 @@ class HighRiskAlertSerializer(serializers.ModelSerializer):
     pitcher_username = serializers.CharField(source="pitcher.username", read_only=True)
     outing = serializers.IntegerField(source="risk_assessment.outing_id", read_only=True)
     outing_date = serializers.DateField(source="risk_assessment.outing.date", read_only=True)
+    acknowledged = serializers.BooleanField(read_only=True)
+    acknowledged_by_username = serializers.CharField(
+        source="acknowledged_by.username", read_only=True, default=None
+    )
 
     class Meta:
         model = HighRiskAlert
@@ -124,6 +128,10 @@ class HighRiskAlertSerializer(serializers.ModelSerializer):
             "outing",
             "outing_date",
             "created_at",
+            "acknowledged",
+            "acknowledged_at",
+            "acknowledged_by",
+            "acknowledged_by_username",
         ]
         read_only_fields = fields
 

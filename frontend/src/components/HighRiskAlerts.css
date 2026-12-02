@@ -10,6 +10,41 @@
   text-align: left;
 }
 
+.high-risk-banner.acknowledged {
+  border-color: #e3e6ec;
+  background: #fff;
+  color: #5b6578;
+  font-weight: 500;
+}
+
+.high-risk-alerts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.high-risk-ack {
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.high-risk-ack-btn {
+  padding: 6px 12px;
+  border: 1px solid #c44;
+  border-radius: 6px;
+  background: #fff;
+  color: #8a1f1f;
+  font: 500 13px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.high-risk-ack-btn:hover {
+  background: #fdecec;
+}
+
 .high-risk-alerts {
   margin: 16px auto;
   max-width: 640px;
