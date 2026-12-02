@@ -9,9 +9,6 @@ import "../styles/register.css";
 export default function Register() {
     const { register } = useAuth();
     const navigate = useNavigate();
-    const [form, setForm] = useState({ username: "", email: "", password: "", role: "" });
-    const [error, setError] = useState("");
-    const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     username: "",
