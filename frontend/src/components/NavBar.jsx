@@ -65,7 +65,7 @@ export default function NavBar({ active }) {
           { key: "outing-log", label: "Outing log", to: "/outing-log" },
         ]
       : []),
-    { key: "history", label: "Session history" },
+    { key: "history", label: "Session history", to: "/session-history" },
     { key: "development", label: "My development" },
   ];
 

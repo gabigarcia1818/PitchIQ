@@ -39,7 +39,6 @@ class RiskAssessmentApiTests(APITestCase):
         }
 
         response = self.client.post("/api/outings/", payload, format="json")
-        print(response.data)
 
         self.assertEqual(response.status_code, 201)
         assessment_data = response.data["risk_assessment"]

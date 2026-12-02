@@ -10,6 +10,7 @@ import Dashboard from "./pages/StaffDashboard";
 import PitcherDetail from "./pages/PitcherDetail";
 import HighRiskAlerts from "./components/HighRiskAlerts";
 import AlertTrend from "./pages/AlertTrend";
+import SessionHistory from "./pages/SessionHistory";
 
 function RequireRole({ roles, children }) {
   const { user, loading } = useAuth();
@@ -59,12 +60,6 @@ export default function App() {
   return (
     // Displays the health status of the API
     <>
-    <h1>PitchIQ</h1>
-    {user && (
-      <p>
-        Signed in as {user.username} ({user.role}) <button onClick={logout}>Log out</button>
-      </p>
-    )}
     {user && (user.role === "manager" || user.role === "admin") && location.pathname !== "/dashboard" && (
       <HighRiskAlerts compact />
     )}
@@ -76,6 +71,7 @@ export default function App() {
       <Route path="/dashboard" element={<RequireRole roles={["manager", "admin"]}><Dashboard /></RequireRole>} />
       <Route path="/alerts/:alertId" element={<RequireRole roles={["manager", "admin"]}><AlertTrend /></RequireRole>} />
       <Route path="/check-in" element={<RequireRole roles={["pitcher"]}><PitcherCheckIn /></RequireRole>} />
+      <Route path="/session-history" element={<RequireRole roles={["manager", "admin"]}><SessionHistory /></RequireRole>} />
       <Route path="/pitchers/:pitcherId" element={<RequireRole roles={["manager", "admin"]}><PitcherDetail /></RequireRole>} />
       <Route path="/outing-log" element={<RequireRole roles={["manager", "admin"]}><OutingLog /></RequireRole>} />
     </Routes>

@@ -50,7 +50,7 @@ export function lastSevenDays(outings) {
     const key = toKey(d);
     const pitches = outings
       .filter((o) => o.date === key)
-      .reduce((sum, o) => sum + (Number(o.pitches) || 0), 0);
+      .reduce((sum, o) => sum + (Number(o.pitch_count ?? o.pitches) || 0), 0);
     days.push({ label: DAY_LETTERS[d.getDay()], pitches, today: i === 0 });
   }
   return days;
