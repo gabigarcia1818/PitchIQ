@@ -23,6 +23,12 @@ const css = `
 .sd-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .sd-card h1 { padding: 22px 26px; border-bottom: 1px solid var(--line); }
 
+.sd-card-header {border: 1px solid var(--line);}
+.sd-risk-filters { align-items: center; padding: 15px 26px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px;}
+.sd-risk-filters button { padding: 7px 12px; border-radius: 3px; font: inherit; cursor: pointer; }
+.sd-filter-option { border: 1px solid var(--line); }
+.sd-filter-chip button { background: #add8e6; border: 1px solid var(--blue); }
+
 .sd table { width: 100%; border-collapse: collapse; }
 .sd th { text-align: left; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 12px 26px; border-bottom: 1px solid var(--line); }
 .sd td { padding: 12px 26px; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -52,6 +58,12 @@ function RiskCell({ pitcher }) {
 export default function StaffDashboard() {
   const [pitchers, setPitchers] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [riskFilter, setRiskFilter] = useState("all");
+
+  const filteredPitchers = pitchers.filter((pitcher) => {
+    if (riskFilter === "unscored") return !pitcher.risk_level;
+    else return riskFilter === "all" || pitcher.risk_level === riskFilter;
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -79,15 +91,37 @@ export default function StaffDashboard() {
           <HighRiskAlerts />
 
           <div className="sd-card">
-            <h1 className="display">Pitchers</h1>
+            <div className="sd-card-header">
+              <h1 className="display">Pitchers</h1>
+              <div className="sd-risk-filters" aria-label="Filter by risk level">
+                <span>Filter by Risk Level: </span>
+                {[
+                  { value: "high", label: "High Risk" },
+                  { value: "normal", label: "Low Risk" },
+                  { value: "unscored", label: "Not Scored" },
+                ].map(({ value, label }) =>
+                  riskFilter === value ? (
+                    <span className="sd-filter-chip" key={value}>
+                      <button type="button" aria-label={`Clear ${label} risk filter`} onClick={() => setRiskFilter("all")}>
+                        {label}
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="sd-filter-option" key={value} onClick={() => setRiskFilter(value)}>
+                      {label}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
 
             {status === "loading" && <p className="sd-note">Loading...</p>}
             {status === "error" && <p className="sd-note high">Could not load pitchers.</p>}
-            {status === "ready" && pitchers.length === 0 && (
-              <p className="sd-note">No pitchers yet.</p>
+            {status === "ready" && filteredPitchers.length === 0 && (
+              <p className="sd-note">No pitchers found.</p>
             )}
 
-            {status === "ready" && pitchers.length > 0 && (
+            {status === "ready" && filteredPitchers.length > 0 && (
               <table>
                 <thead>
                   <tr>
@@ -98,7 +132,7 @@ export default function StaffDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pitchers.map((p) => (
+                  {filteredPitchers.map((p) => (
                     <tr key={p.id}>
                       <td>
                         <Link to={`/pitchers/${p.id}`}>{displayName(p)}</Link>
@@ -118,3 +152,4 @@ export default function StaffDashboard() {
     </>
   );
 }
+

@@ -11,6 +11,8 @@ from .views import (
     PitcherDailyCheckInViewSet,
     StaffPitcherListView,
     HighRiskAlertViewSet,
+    TeamCreateView,
+    TeamListView,
     PitcherViewSet,
 )
 
@@ -33,4 +35,6 @@ urlpatterns = [
     path("auth/me/", MeView.as_view()),
     path("", include(router.urls)),
     path("staff/pitchers/", StaffPitcherListView.as_view()),
+    path("teams/create/", TeamCreateView.as_view()),
+    path("teams/", TeamListView.as_view()),
 ]

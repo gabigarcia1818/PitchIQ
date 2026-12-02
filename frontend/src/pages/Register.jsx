@@ -1,9 +1,10 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { errorMessage } from "../api/client";
+import api, { errorMessage } from "../api/client";
 import "../styles/register.css";
+
 // Sign up page for users -- Register as a pitcher or manager (admins are still assigned by an admin)
 
 export default function Register() {
@@ -23,13 +24,29 @@ export default function Register() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const onSubmit = async (e) => {
+    useEffect(() => {
+        const fetchTeams = async () => {
+            try {
+                const response = await api.get("/teams/");
+                setTeams(response.data);
+            } catch (err) {
+                setError(errorMessage(err));
+                console.error("Team loading error:", err);
+            } finally {
+                setTeamsLoading(false);
+            }
+        };
+
+        void fetchTeams();
+    }, []);
+
+    const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
 
     try {
-      const user = await register(form.username, form.email, form.password, form.role);
+      const user = await register(form.username, form.email, form.password, form.role, form.teamName, form.team);
       navigate(user.role === "pitcher" ? "/check-in" : "/dashboard");
     } catch (err) {
       setError(errorMessage(err));

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import PitcherOuting, PitcherDailyCheckIn, HighRiskAlert, PitcherRiskAssessment, User
+from .models import PitcherOuting, PitcherDailyCheckIn, HighRiskAlert, PitcherRiskAssessment, User, Team
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import Role
@@ -7,9 +7,21 @@ from .alerts import is_high_risk
 from .access import pitchers_for
 
 ## For registering or creating a new user
+
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
-    # Admins are still assigned by an existing admin, so only these two can be picked at signup
+    team_name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=False,
+    )
+
+    team = serializers.PrimaryKeyRelatedField(
+        queryset=Team.objects.all(),
+        write_only=True,
+        required=False,
+    )
+
     role = serializers.ChoiceField(
         choices=[(Role.PITCHER, "Pitcher"), (Role.MANAGER, "Manager")],
         default=Role.PITCHER,
@@ -17,11 +29,71 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "password", "role"]
+        fields = ["id", "username", "email", "password", "role", "team_name", "team"]
         read_only_fields = ["id"]
 
+    def validate(self, attrs):
+        role = attrs.get("role", Role.PITCHER)
+        team_name = attrs.get("team_name", "").strip()
+        team = attrs.get("team")
+
+        if role == Role.MANAGER:
+            if not team_name:
+                raise serializers.ValidationError({
+                    "team_name": "Managers must provide a team name."
+                })
+
+            if team:
+                raise serializers.ValidationError({
+                    "team": "Managers cannot select an existing team."
+                })
+
+            if Team.objects.filter(name__iexact=team_name).exists():
+                raise serializers.ValidationError({
+                    "team_name": "A team with this name already exists."
+                })
+
+        elif role == Role.PITCHER:
+            if not team:
+                raise serializers.ValidationError({
+                    "team": "Pitchers must select a team."
+                })
+
+            if team_name:
+                raise serializers.ValidationError({
+                    "team_name": "Pitchers cannot create a team."
+                })
+
+        attrs["team_name"] = team_name
+        return attrs
+
     def create(self, validated_data):
+        team_name = validated_data.pop("team_name", "")
+
+        if validated_data.get("role") == Role.MANAGER:
+            team = Team.objects.create(name=team_name)
+            validated_data["team"] = team
+
         return User.objects.create_user(**validated_data)
+
+
+class TeamCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Team
+        fields = ["id", "name"]
+        read_only_fields = ["id"]
+
+    def validate_name(self, value):
+        if Team.objects.filter(name__iexact=value.strip()).exists():
+            raise serializers.ValidationError(
+                "A team with this name already exists."
+            )
+        return value.strip()
+
+class TeamListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Team
+        fields = ["id", "name"]
 
 ## For getting an authenticated user's information
 class MeSerializer(serializers.ModelSerializer):

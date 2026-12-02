@@ -11,7 +11,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import PitcherOuting, PitcherDailyCheckIn, Role, HighRiskAlert, OutingType, PitcherRiskAssessment, User
+from .models import PitcherOuting, PitcherDailyCheckIn, Role, HighRiskAlert, OutingType, PitcherRiskAssessment, User, Team
 from .permissions import IsStaffRole, IsPitcher, IsStaffRoleOrPitcher
 from .serializers import (
     PitcherOutingSerializer,
@@ -20,6 +20,8 @@ from .serializers import (
     RegisterSerializer,
     RoleTokenSerializer,
     HighRiskAlertSerializer,
+    TeamCreateSerializer,
+    TeamListSerializer,
     PitcherSummarySerializer
 )
 
@@ -31,6 +33,32 @@ def health(request):
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]
+
+class TeamCreateView(generics.CreateAPIView):
+    serializer_class = TeamCreateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        user = self.request.user
+
+        if user.role != Role.MANAGER:
+            raise ValidationError(
+                {"detail": "Only managers can create a team."}
+            )
+
+        if user.team is not None:
+            raise ValidationError(
+                {"detail": "You already belong to a team."}
+            )
+
+        team = serializer.save()
+        user.team = team
+        user.save(update_fields=["team"])
+
+class TeamListView(generics.ListAPIView):
+    queryset = Team.objects.all().order_by("name")
+    serializer_class = TeamListSerializer
     permission_classes = [AllowAny]
 
 class LoginView(TokenObtainPairView):
