@@ -16,7 +16,11 @@ export default function Register() {
     email: "",
     password: "",
     role: "",
+      teamName: "",
+      team: "",
   });
+  const [teams, setTeams] = useState([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -125,6 +129,44 @@ export default function Register() {
               <option value="manager">Manager</option>
             </select>
           </div>
+
+            {form.role === "manager" && (
+                <div className="register-field">
+                    <label htmlFor="teamName">Team Name</label>
+                    <input
+                        id="teamName"
+                        name="teamName"
+                        placeholder="Enter your team name"
+                        value={form.teamName}
+                        onChange={onChange}
+                        required
+                    />
+                </div>
+            )}
+
+            {form.role === "pitcher" && (
+                <div className="register-field">
+                    <label htmlFor="team">Select Team</label>
+                    <select
+                        id="team"
+                        name="team"
+                        value={form.team}
+                        onChange={onChange}
+                        required
+                        disabled={teamsLoading || teams.length === 0}
+                    >
+                        <option value="">
+                            {teamsLoading ? "Loading teams..." : "Select a team"}
+                        </option>
+
+                        {teams.map((team) => (
+                            <option key={team.id} value={team.id}>
+                                {team.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
 
           {error && (
             <p className="register-error" role="alert">

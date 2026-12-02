@@ -478,7 +478,6 @@ export default function OutingLog() {
             <div className="ol-card ol-side-card">
               <div className="ol-side-head">
                 <h2 className="display">Last Outing</h2>
-                {lastOuting && <a className="ol-link" href="#history">History {Icon.arrow}</a>}
               </div>
               {lastOuting ? (
                   <>

@@ -60,8 +60,12 @@ export default function App() {
   return (
     // Displays the health status of the API
     <>
-    {user && (user.role === "manager" || user.role === "admin") && location.pathname !== "/dashboard" && (
-      <HighRiskAlerts compact />
+    {user && (user.role === "manager" || user.role === "admin") &&
+        location.pathname !== "/" &&
+        location.pathname !== "/session-history" &&
+      location.pathname !== "/dashboard" &&
+      location.pathname !== "/outing-log" && (
+        <HighRiskAlerts compact />
     )}
 
     <Routes>
