@@ -12,7 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import PitcherOuting, PitcherDailyCheckIn, Role, HighRiskAlert, OutingType, PitcherRiskAssessment, User
-from .permissions import IsStaffRole, IsPitcher
+from .permissions import IsStaffRole, IsPitcher, IsStaffRoleOrPitcher
 from .serializers import (
     PitcherOutingSerializer,
     PitcherDailyCheckInSerializer,
@@ -68,7 +68,10 @@ class PitcherOutingViewSet(viewsets.ModelViewSet):
             pitcher__in=pitchers_for(self.request.user)
         )
     serializer_class = PitcherOutingSerializer
-    permission_classes = [IsStaffRole]
+    def get_permissions(self):
+        if self.action in ["list", "retrieve"]:
+            return [IsStaffRoleOrPitcher()]
+        return [IsStaffRole()]
     filterset_fields = ["pitcher", "outing_type", "date"]
 
     def _save_and_update_risk(self, serializer):

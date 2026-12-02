@@ -16,3 +16,6 @@ class IsAdminRole(HasRole):
 
 class IsStaffRole(HasRole):
     allowed_roles = (Role.MANAGER, Role.ADMIN)
+
+class IsStaffRoleOrPitcher(HasRole):
+    allowed_roles = (Role.MANAGER, Role.ADMIN, Role.PITCHER)
