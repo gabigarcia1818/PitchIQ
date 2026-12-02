@@ -143,12 +143,17 @@ export default function OutingLog() {
     (!showGameFields || inningsValid)
   );
   // Include the outing being entered in the 7-day view once it has a date and pitch count
+  // Only use outings belonging to the selected pitcher
+  const pitcherOutings = outings.filter(
+    (outing) => String(outing.pitcher) === String(pitcherId)
+  );
 
-  const week = lastSevenDays(outings, new Date());
+  const week = lastSevenDays(pitcherOutings, new Date());
   const weekTotal = week.reduce((sum, d) => sum + d.pitches, 0);
   const maxPitches = Math.max(...week.map((d) => d.pitches), 1);
-  const lastOuting = [...outings].sort(
-  (a, b) => b.date.localeCompare(a.date)
+
+  const lastOuting = [...pitcherOutings].sort(
+    (a, b) => b.date.localeCompare(a.date)
   )[0] ?? null;
 
   const handleSave = async () => {
