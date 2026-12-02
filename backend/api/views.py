@@ -5,7 +5,7 @@ from .risk_scoring import recalculate_risk
 from .access import pitchers_for
 
 from rest_framework import viewsets, generics
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -148,6 +148,16 @@ class HighRiskAlertViewSet(viewsets.ReadOnlyModelViewSet):
         ).filter(
             pitcher__in=pitchers_for(self.request.user)
         )
+
+    @action(detail=True, methods=["post"])
+    def acknowledge(self, request, pk=None):
+        alert = self.get_object()
+        if alert.acknowledged_at is None:
+            alert.acknowledged_at = timezone.now()
+            alert.acknowledged_by = request.user
+            alert.save(update_fields=["acknowledged_at", "acknowledged_by"])
+        return Response(self.get_serializer(alert).data)
+
 
 class PitcherViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PitcherSummarySerializer
