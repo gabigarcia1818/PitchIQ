@@ -96,7 +96,7 @@ export default function PitcherCheckIn() {
     };
 
     if (user) {
-      fetchOutings();
+      void fetchOutings();
     }
   }, [user]);
 
@@ -118,7 +118,7 @@ export default function PitcherCheckIn() {
     };
 
     if (user) {
-      fetchTodayCheckIn();
+      void fetchTodayCheckIn();
     }
   }, [user, date]);
   const [sleep, setSleep] = useState("");
